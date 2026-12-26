@@ -708,6 +708,22 @@ class ExpoRegressionTest extends TestCase
         $this->saveSettings(['support_whatsapp' => '+971 (50) 123-4567'])->assertSessionHasNoErrors();
     }
 
+    public function test_the_show_opens_with_the_welcome_and_little_text(): void
+    {
+        $school = $this->school();
+        $school->update(['full_description' => 'A long story about the school']);
+        SiteSetting::set('hero_headline', 'Where schools meet');
+        SiteSetting::set('hero_description', 'An introduction');
+        SiteSetting::set('schools_heading_highlight', 'Career Expo');
+
+        $page = $this->actingAs($this->teacher())->get(route('home'))->assertOk()
+            ->assertSeeInOrder(['id="top"', 'Career Expo', 'Where schools meet', $school->name, 'id="schools"', 'id="about"', 'An introduction'], false);
+        $stage = \Illuminate\Support\Str::between($page->getContent(), 'id="top"', 'id="schools"');
+
+        $this->assertStringNotContainsString('A long story', $stage);
+        $this->assertStringNotContainsString('An introduction', $stage);
+    }
+
     public function test_an_expired_form_explains_itself(): void
     {
         $stale = function (string $path, array $server = []) {

@@ -548,16 +548,21 @@ html:has(.show) { scroll-padding-top: 0; }
 
     .show-floor {
         display: grid;
-        grid-template: 'title scene' auto 'info scene' 1fr / minmax(20rem, 34%) 1fr;
+        grid-template: 'title scene' 1fr 'info scene' auto / minmax(20rem, 34%) 1fr;
     }
 
-    .show-title { grid-area: title; }
-    .show-info { grid-area: info; align-self: end; z-index: 7; }
+    .show-title { grid-area: title; align-self: center; }
+    .show-info { grid-area: info; z-index: 7; }
+    h1.show-welcome { width: max-content; max-width: 32vw; font-size: clamp(2.5rem, min(4.4vw, 7.6svh), 5.5rem); }
+    [dir='rtl'] h1.show-welcome { font-size: clamp(2.25rem, min(3.7vw, 6.6svh), 4.5rem); }
     .show-scene { grid-area: scene; height: auto; }
     .show-booth { width: min(88cqh * 0.754, 44cqw); }
     .show-dock { padding: 0.75rem 12rem 0.75rem 2rem; }
     [dir='rtl'] .show-dock { padding: 0.75rem 2rem 0.75rem 12rem; }
 }
+
+[data-stage-auto][data-on='true'] .show-play,
+[data-stage-auto][data-on='false'] .show-pause { display: none; }
 
 /* Every booth in its own lit bay. */
 .show .booth-card-trigger {

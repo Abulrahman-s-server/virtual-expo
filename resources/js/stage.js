@@ -56,12 +56,57 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    // The booths glide past by themselves, and wait whenever the visitor takes over.
+    const EVERY = 2000;
+    const auto = stage.querySelector('[data-stage-auto]');
+    let playing = count > 1 && ! matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let waitUntil = Date.now() + 2500;
+    const hold = (ms) => (waitUntil = Math.max(waitUntil, Date.now() + ms));
+
+    // A booth the visitor picked is read out; the ones gliding past are not.
+    function choose(index) {
+        hold(6000);
+        stage.querySelector('[data-stage-infos]').setAttribute('aria-live', 'polite');
+        show(index);
+    }
+
+    function setPlaying(on) {
+        playing = on;
+        const label = on ? auto.dataset.pause : auto.dataset.play;
+        auto.dataset.on = on;
+        auto.setAttribute('aria-label', label);
+        auto.title = label;
+    }
+
+    if (auto) {
+        setPlaying(playing);
+        auto.classList.replace('hidden', 'flex');
+        auto.addEventListener('click', () => {
+            setPlaying(! playing);
+            waitUntil = 0;
+        });
+
+        stage.addEventListener('pointerdown', (e) => e.target.closest('[data-stage-auto]') || hold(6000));
+        stage.addEventListener('pointermove', (e) => e.target.closest('.show-booth, [data-stage-step], .show-tile') && hold(2500));
+
+        setInterval(() => {
+            const busy = ! playing || Date.now() < waitUntil || document.hidden
+                || document.querySelector('.booth-modal:not(.hidden)')
+                || stage.querySelector('[data-stage-open]:hover, :focus-visible:not([data-stage-auto])')
+                || stage.getBoundingClientRect().bottom < window.innerHeight * 0.4;
+            if (busy) return;
+            waitUntil = Date.now() + EVERY;
+            stage.querySelector('[data-stage-infos]').setAttribute('aria-live', 'off');
+            show(current + 1);
+        }, 200);
+    }
+
     const opener = stage.querySelector('[data-stage-open]');
     const open = () => window.openBooth(document.getElementById(tiles[current].dataset.booth), opener);
 
     opener.addEventListener('click', open);
-    stage.querySelectorAll('[data-stage-step]').forEach((button) => button.addEventListener('click', () => show(current + Number(button.dataset.stageStep))));
-    tiles.forEach((tile, i) => tile.addEventListener('click', () => show(i)));
+    stage.querySelectorAll('[data-stage-step]').forEach((button) => button.addEventListener('click', () => choose(current + Number(button.dataset.stageStep))));
+    tiles.forEach((tile, i) => tile.addEventListener('click', () => choose(i)));
 
     // Swipe across the hall, or press a booth: the one in the lights opens.
     let from = null;
@@ -69,11 +114,11 @@ document.addEventListener('DOMContentLoaded', () => {
     scene.addEventListener('click', (e) => {
         const moved = from === null ? 0 : e.clientX - from;
         from = null;
-        if (Math.abs(moved) > 40) return show(current + (moved < 0 ? 1 : -1) * (rtl ? -1 : 1));
+        if (Math.abs(moved) > 40) return choose(current + (moved < 0 ? 1 : -1) * (rtl ? -1 : 1));
 
         const i = booths.indexOf(e.target.closest('.show-booth'));
         if (i === current) open();
-        else if (i >= 0) show(i);
+        else if (i >= 0) choose(i);
     });
     scene.addEventListener('dragstart', (e) => e.preventDefault());
 
@@ -81,7 +126,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (! ['ArrowLeft', 'ArrowRight'].includes(e.key) || e.altKey || e.ctrlKey || e.metaKey) return;
         if (e.target.closest('input, textarea, select, .booth-modal') || document.querySelector('.booth-modal:not(.hidden)')) return;
         if (stage.getBoundingClientRect().bottom < window.innerHeight * 0.4) return;
-        show(current + ((e.key === 'ArrowRight') !== rtl ? 1 : -1));
+        choose(current + ((e.key === 'ArrowRight') !== rtl ? 1 : -1));
     });
 
     // Which booths this visitor has seen, kept in their own browser.

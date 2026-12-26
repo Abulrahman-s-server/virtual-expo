@@ -4,16 +4,18 @@
         @method('PUT')
 
         <div class="card p-6">
-            <h2 class="card-title">Opening</h2>
+            <h2 class="card-title">Headline and Photo</h2>
             <div class="mt-4 grid gap-4">
                 <div>
                     <label for="f-hero_headline" class="field-label">Headline</label>
+                    <p class="text-sm text-gray-500">A short line under the welcome on the homepage.</p>
                     <input id="f-hero_headline" type="text" name="hero_headline" value="{{ old('hero_headline', $settings['hero_headline']) }}" required class="mt-1 w-full field">
                     <label for="f-hero_headline_ar" class="mt-3 block text-sm font-medium text-gray-500">Arabic (optional)</label>
                     <input id="f-hero_headline_ar" type="text" dir="rtl" name="hero_headline_ar" value="{{ old('hero_headline_ar', $settings['hero_headline_ar'] ?? '') }}" class="mt-1 w-full field">
                 </div>
                 <div>
                     <label for="f-hero_description" class="field-label">Introduction</label>
+                    <p class="text-sm text-gray-500">Shown at the start of the About section.</p>
                     <textarea id="f-hero_description" name="hero_description" rows="3" class="mt-1 w-full field">{{ old('hero_description', $settings['hero_description']) }}</textarea>
                     <label for="f-hero_description_ar" class="mt-3 block text-sm font-medium text-gray-500">Arabic (optional)</label>
                     <textarea id="f-hero_description_ar" dir="rtl" name="hero_description_ar" rows="3" class="mt-1 w-full field">{{ old('hero_description_ar', $settings['hero_description_ar'] ?? '') }}</textarea>
@@ -23,12 +25,12 @@
                         <label for="hero-opacity" class="field-label">Photo shade</label>
                         <span class="text-sm font-semibold text-brand-700"><span id="hero-opacity-value">{{ $settings['hero_overlay_opacity'] ?? 70 }}</span>%</span>
                     </div>
-                    <p class="text-sm text-gray-500">How dark the shade over the opening photo is. Higher makes the headline easier to read.</p>
+                    <p class="text-sm text-gray-500">How dark the shade over the opening photo is. Higher makes the welcome easier to read.</p>
                     <input type="range" name="hero_overlay_opacity" id="hero-opacity" min="0" max="100" step="5" value="{{ old('hero_overlay_opacity', $settings['hero_overlay_opacity'] ?? 70) }}" class="mt-1 w-full">
                 </div>
                 <div>
                     <label for="f-site_background" class="field-label">Opening photo</label>
-                    <p class="text-sm text-gray-500">The large photo behind the homepage headline, also used on the sign-in pages. A drawn expo hall shows if you leave it empty.</p>
+                    <p class="text-sm text-gray-500">The large photo behind the booths when the homepage opens, also used on the sign-in pages. A drawn expo hall shows if you leave it empty.</p>
                     @if (! empty($settings['site_background_path']))
                         <img src="{{ \App\Support\WebImage::url($settings['site_background_path']) }}" class="mt-2 h-16 w-full max-w-xs rounded-lg object-cover ring-1 ring-gray-200">
                     @endif
@@ -38,8 +40,8 @@
         </div>
 
         <div class="card p-6">
-            <h2 class="card-title">Schools Section Heading</h2>
-            <p class="mt-1 text-sm text-gray-500">Shown above the school booths, e.g. "Welcome to the Virtual School Expo".</p>
+            <h2 class="card-title">Welcome</h2>
+            <p class="mt-1 text-sm text-gray-500">The first thing visitors see on the homepage, e.g. "Welcome to the Virtual School Expo".</p>
             <div class="mt-4 grid gap-4 sm:grid-cols-2">
                 <div>
                     <label for="f-schools_heading_prefix" class="field-label">Text</label>

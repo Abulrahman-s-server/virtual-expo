@@ -158,5 +158,7 @@
     ":done of :total booths visited": "زرت :done من :total أجنحة",
     "CVs sent: :count": "السير الذاتية المرسلة: :count",
     "Visited": "تمت الزيارة",
-    "All booths": "جميع الأجنحة"
+    "All booths": "جميع الأجنحة",
+    "Pause": "إيقاف مؤقت",
+    "Play": "تشغيل"
 }

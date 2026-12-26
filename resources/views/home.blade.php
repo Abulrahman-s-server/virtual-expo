@@ -84,17 +84,12 @@
             <div class="show-shade absolute inset-0 -z-10"></div>
 
             <div class="show-floor flex-1">
-                <div class="show-title px-5 pt-5 sm:px-8 lg:pt-10 short:lg:pt-6">
-                    @if ($isTeacher)
-                        <p class="mb-2 text-lg font-semibold text-gold-300">{{ __('Hello, :name', ['name' => \Illuminate\Support\Str::of(auth()->user()->name)->before(' ')]) }}</p>
-                    @endif
-                    <h1 class="text-balance font-display text-[2rem] font-medium leading-[1.08] tracking-[-0.015em] text-white sm:text-4xl xl:text-5xl xl:leading-[1.05] short:xl:text-4xl">{{ $content['hero_headline'] ?: __('Discover Your Future School') }}</h1>
-                    @if (! empty($content['hero_description']))
-                        <p class="mt-2 max-w-md text-base leading-relaxed text-navy-100 xl:text-lg short:text-base">{{ $content['hero_description'] }}</p>
-                    @endif
-                    @guest
-                        <a href="{{ route('teacher.register') }}" class="mt-3 inline-flex min-h-[2.75rem] items-center font-semibold text-gold-300 underline-offset-4 hover:underline">{{ __('Register as a teacher') }}</a>
-                    @endguest
+                <div class="show-title relative z-10 px-5 pt-5 sm:px-8 lg:py-4">
+                    <h1 class="show-welcome text-balance font-display text-[2.25rem] font-medium leading-[1.08] tracking-[-0.02em] text-white sm:text-5xl">
+                        {{ $content['schools_heading_prefix'] ?: __('Welcome to the') }}
+                        <span class="block text-gold-300">{{ $content['schools_heading_highlight'] ?: __('Virtual School Expo') }}</span>
+                    </h1>
+                    <p class="mt-3 text-balance text-lg font-medium leading-snug text-white sm:text-xl lg:mt-5 xl:text-2xl short:lg:mt-3 short:lg:text-xl">{{ $content['hero_headline'] ?: __('Discover Your Future School') }}</p>
                 </div>
 
                 @if ($canWalk)
@@ -103,29 +98,16 @@
                         <span class="show-beam show-beam-b"></span>
                     </div>
 
-                    <div class="show-info px-5 pb-5 sm:px-8 lg:pb-8 lg:pt-6 short:lg:pb-5 short:lg:pt-4">
-                        <div class="grid" aria-live="polite">
+                    <div class="show-info px-5 pb-5 sm:px-8 lg:pb-8 short:lg:pb-5">
+                        <div class="grid" data-stage-infos>
                             @foreach ($schools as $school)
                                 @php $applied = $existingApplications->has($school->id); @endphp
                                 <div class="show-info-item min-w-0 self-end" data-stage-info @unless ($loop->first) hidden @endunless>
-                                    <h2 class="line-clamp-3 text-balance break-words text-3xl font-semibold leading-[1.1] tracking-[-0.02em] text-white rtl:tracking-normal xl:text-4xl">{{ $school->name }}</h2>
+                                    <h2 class="line-clamp-3 text-balance break-words text-3xl font-semibold leading-[1.1] tracking-[-0.02em] text-white rtl:tracking-normal xl:text-[2.5rem] short:lg:text-3xl">{{ $school->name }}</h2>
                                     <p class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 font-semibold text-gold-300">
                                         @if ($school->school_type)<span>{{ __($school->schoolTypeLabel()) }}</span>@endif
                                         <span class="flex items-center gap-1.5 text-emerald-300 {{ $applied ? '' : '!hidden' }}" data-stage-sent><x-icon name="check" class="h-4 w-4" />{{ __('CV sent') }}</span>
                                     </p>
-                                    @if ($school->full_description)
-                                        <p dir="auto" class="mt-2 hidden max-w-md break-words leading-relaxed text-navy-100 rtl:text-right sm:line-clamp-2 short:sm:hidden">{{ $school->full_description }}</p>
-                                    @endif
-                                    @if ($school->programs->isNotEmpty())
-                                        <ul class="mt-3 hidden flex-wrap gap-2 text-sm sm:flex font-medium text-white">
-                                            @foreach ($school->programs->take(3) as $program)
-                                                <li class="max-w-full truncate rounded-full border border-white/30 bg-navy-950/50 px-3 py-1">{{ $program->title }}</li>
-                                            @endforeach
-                                            @if ($school->programs->count() > 3)
-                                                <li class="px-1 py-1" dir="ltr">+{{ $school->programs->count() - 3 }}</li>
-                                            @endif
-                                        </ul>
-                                    @endif
                                 </div>
                             @endforeach
                         </div>
@@ -135,6 +117,9 @@
                                 @foreach ([[-1, __('Previous booth'), 'rotate-180 rtl:rotate-0'], [1, __('Next booth'), 'rtl:rotate-180']] as [$step, $label, $turn])
                                     <button type="button" data-stage-step="{{ $step }}" aria-label="{{ $label }}" title="{{ $label }}" class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-white/40 bg-navy-950/60 text-white transition-colors hover:border-gold-300 hover:text-gold-300"><x-icon name="arrow" class="h-6 w-6 {{ $turn }}" /></button>
                                 @endforeach
+                                <button type="button" data-stage-auto aria-label="{{ __('Pause') }}" title="{{ __('Pause') }}" data-pause="{{ __('Pause') }}" data-play="{{ __('Play') }}" class="hidden h-11 w-11 shrink-0 items-center justify-center rounded-full text-white transition-colors hover:bg-white/10">
+                                    <x-icon name="pause" class="show-pause h-6 w-6" /><x-icon name="play" class="show-play h-6 w-6" />
+                                </button>
                             @endif
                         </div>
                     </div>
@@ -142,7 +127,6 @@
             </div>
 
             @if ($canWalk)
-                <x-visit-progress :total="$schools->count()" :sent="$isTeacher ? $sentCount : null" class="flex px-5 pb-4 sm:px-8 lg:hidden" />
                 <div class="show-dock" role="group" aria-label="{{ __('All booths') }}">
                     @foreach ($schools as $school)
                         <button type="button" class="show-tile group" data-stage-tile data-booth="school-modal-{{ $school->id }}" data-slug="{{ $school->slug }}" data-applied="{{ $existingApplications->has($school->id) ? 1 : 0 }}" @if ($loop->first) aria-current="true" @endif>
@@ -163,19 +147,9 @@
 
         <section id="schools" class="show-section" data-booth-hall>
             <div class="flex flex-col gap-8 xl:flex-row xl:items-end xl:justify-between">
-                <h2 class="max-w-2xl text-balance font-display text-4xl font-medium tracking-[-0.01em] text-white sm:text-5xl">
-                    {{ $content['schools_heading_prefix'] ?: __('Welcome to the') }}
-                    <span class="text-gold-300">{{ $content['schools_heading_highlight'] ?: __('Virtual School Expo') }}</span>
-                </h2>
-                @if ($canWalk && $allowApplications && (auth()->guest() || $isTeacher))
-                    <ol class="grid shrink-0 grid-cols-3 gap-3 sm:gap-6">
-                        @foreach ([['search', __('Pick a school')], ['booth', __('Look around its booth')], ['file', __('Send your CV')]] as [$icon, $step])
-                            <li class="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-                                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-gold-300/60 text-gold-300"><x-icon :name="$icon" class="h-5 w-5" /></span>
-                                <span class="text-balance text-sm font-semibold leading-snug text-white sm:text-base">{{ $step }}</span>
-                            </li>
-                        @endforeach
-                    </ol>
+                <h2 class="max-w-2xl text-balance font-display text-4xl font-medium tracking-[-0.01em] text-white sm:text-5xl">{{ __('All booths') }}</h2>
+                @if ($canWalk)
+                    <x-visit-progress :total="$schools->count()" :sent="$isTeacher ? $sentCount : null" class="flex lg:hidden" />
                 @endif
             </div>
 
@@ -218,9 +192,14 @@
 
         <section id="about" class="show-section grid gap-6 border-t border-white/10 lg:grid-cols-12 lg:gap-12">
             <h2 class="text-balance font-display text-4xl font-medium tracking-[-0.01em] text-white lg:col-span-5">{{ __('About the Expo') }}</h2>
-            @if (! empty($content['about_content']))
-                <p dir="auto" class="max-w-2xl whitespace-pre-line text-lg leading-relaxed text-navy-100 rtl:text-right lg:col-span-7">{{ $content['about_content'] }}</p>
-            @endif
+            <div class="max-w-2xl space-y-5 leading-relaxed text-navy-100 lg:col-span-7">
+                @if (! empty($content['hero_description']))
+                    <p dir="auto" class="text-xl font-medium text-white rtl:text-right">{{ $content['hero_description'] }}</p>
+                @endif
+                @if (! empty($content['about_content']))
+                    <p dir="auto" class="whitespace-pre-line text-lg rtl:text-right">{{ $content['about_content'] }}</p>
+                @endif
+            </div>
         </section>
 
         <section id="contact" class="show-section border-t border-white/10">
