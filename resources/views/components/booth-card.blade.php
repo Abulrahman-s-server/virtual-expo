@@ -8,7 +8,7 @@
 @endphp
 
 <button type="button"
-    class="booth-card-trigger group flex w-full flex-col rounded-2xl text-center focus-visible:outline-offset-8 focus-visible:outline-gold-300"
+    class="booth-card-trigger group"
     data-modal-target="school-modal-{{ $school->id }}"
     data-booth-search="{{ mb_strtolower($school->name.' '.$school->programs->pluck('title')->implode(' ')) }}"
     data-booth-type-value="{{ $school->school_type }}"

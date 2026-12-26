@@ -11,15 +11,17 @@
 <div id="school-modal-{{ $school->id }}" class="booth-modal fixed inset-0 z-50 hidden" role="dialog" aria-modal="true" aria-labelledby="school-title-{{ $school->id }}" data-booth-slug="{{ $school->slug }}">
     <div class="modal-backdrop absolute inset-0 bg-navy-950/80"></div>
 
-    <div class="relative z-10 flex h-full items-center justify-center sm:p-6">
-        <div class="modal-panel relative flex h-full w-full overflow-hidden bg-white shadow-lift sm:max-h-[52rem] sm:max-w-6xl sm:rounded-3xl" tabindex="-1">
+    <div class="relative z-10 flex h-full items-center justify-center sm:p-6 lg:p-0">
+        <div class="modal-panel relative flex h-full w-full overflow-hidden bg-white shadow-lift sm:max-h-[52rem] sm:max-w-6xl sm:rounded-3xl lg:max-h-none lg:max-w-none lg:rounded-none lg:bg-navy-950" tabindex="-1">
 
             {{-- The booth itself, so opening it feels like walking up to it. --}}
-            <div class="hall relative hidden w-[21rem] shrink-0 items-center justify-center px-8 lg:flex xl:w-[24rem]" aria-hidden="true">
-                <x-booth-figure :school="$school" :booth-settings="$boothSettings" :path-id="'booth-visit-name-'.$school->id" class="w-full" />
+            <div class="booth-room hidden min-w-0 flex-1 lg:flex" aria-hidden="true">
+                <span class="show-beam show-beam-a"></span>
+                <span class="show-beam show-beam-b"></span>
+                <x-booth-figure :school="$school" :booth-settings="$boothSettings" :path-id="'booth-visit-name-'.$school->id" />
             </div>
 
-            <div class="flex min-w-0 flex-1 flex-col">
+            <div class="booth-details flex min-w-0 flex-1 flex-col bg-white lg:w-[52%] lg:max-w-[50rem] lg:flex-none">
                 <div class="flex shrink-0 items-center gap-4 bg-navy-900 p-4 sm:p-6 lg:bg-white lg:px-10 lg:pb-5 lg:pt-8">
                     <div class="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white sm:h-16 sm:w-16 lg:hidden">
                         @if ($school->logo_path)

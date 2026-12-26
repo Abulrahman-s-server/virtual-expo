@@ -154,5 +154,9 @@
     "Home": "الرئيسية",
     "Schools": "المدارس",
     "Footer": "تذييل الصفحة",
-    "School login": "دخول المدارس"
+    "School login": "دخول المدارس",
+    ":done of :total booths visited": "زرت :done من :total أجنحة",
+    "CVs sent: :count": "السير الذاتية المرسلة: :count",
+    "Visited": "تمت الزيارة",
+    "All booths": "جميع الأجنحة"
 }

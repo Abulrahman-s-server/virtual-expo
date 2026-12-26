@@ -66,11 +66,16 @@ function openModal(modal, trigger = null) {
     modal.querySelectorAll('[data-booth-name-svg]').forEach(fitBoothCurvedText);
     modal.querySelectorAll('.booth-step').forEach((button) => button.classList.toggle('hidden', visibleBooths().length < 2));
     modal.querySelector('.modal-panel').focus({ preventScroll: true });
+    document.dispatchEvent(new CustomEvent('booth:open', { detail: modal.id }));
 }
+
+window.openBooth = openModal;
 
 // Walk to the booth beside this one, in the order shown in the hall.
 function walk(modal, step) {
-    const booths = visibleBooths();
+    // From the stage every booth is next in line; from the hall, only those the search shows.
+    const stage = lastTrigger?.closest('[data-stage]');
+    const booths = stage ? [...document.querySelectorAll('.booth-card-trigger')] : visibleBooths();
     const here = booths.findIndex((card) => card.dataset.modalTarget === modal.id);
     const next = booths[(here + step + booths.length) % booths.length];
     const nextModal = next && document.getElementById(next.dataset.modalTarget);
@@ -79,10 +84,10 @@ function walk(modal, step) {
     closeModal(modal, { restoreFocus: false });
     nextModal.dataset.from = step > 0 ? 'next' : 'prev';
     nextModal.querySelectorAll('.booth-scroll').forEach((el) => (el.scrollTop = 0));
-    openModal(nextModal, next);
+    openModal(nextModal, stage ? lastTrigger : next);
 
     // Keep the hall behind in step, so closing leaves the visitor at this booth.
-    next.scrollIntoView({ block: 'center', behavior: 'instant' });
+    if (! stage) next.scrollIntoView({ block: 'center', behavior: 'instant' });
 }
 
 // A booth's address can be shared: /#booth-school-name opens it directly.
@@ -277,6 +282,7 @@ document.addEventListener('submit', async (e) => {
 
             const card = document.querySelector(`[data-modal-target="${modal.id}"]`);
             card.dataset.applied = '1';
+            document.dispatchEvent(new CustomEvent('booth:applied', { detail: modal.id }));
             card.querySelector('.booth-applied').classList.remove('hidden');
             modal.querySelector('.cv-sent').classList.remove('hidden');
             document.querySelector('[data-booth-type="sent"]')?.classList.remove('hidden');
