@@ -19,8 +19,8 @@ class EnsureSchoolActive
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return redirect()->route('login')->withErrors([
-                'email' => 'Your school account has been suspended. Please contact the administrator.',
+            return redirect()->route('login', ['as' => 'school'])->withErrors([
+                'email' => __('Your school account has been suspended. Please contact the administrator.'),
             ]);
         }
 

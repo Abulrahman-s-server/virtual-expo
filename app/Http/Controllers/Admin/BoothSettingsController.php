@@ -6,8 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\BoothSettingsRequest;
 use App\Models\SiteSetting;
 use App\Services\ActivityLogger;
+use App\Support\WebImage;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class BoothSettingsController extends Controller
@@ -16,7 +16,7 @@ class BoothSettingsController extends Controller
         'booth_template_path', 'booth_logo_x',
         'booth_logo_y', 'booth_logo_width', 'booth_logo_max_height',
         'booth_name_curve', 'booth_name_x', 'booth_name_y',
-        'booth_grid_columns', 'booth_grid_gap', 'booth_modal_opacity',
+        'booth_grid_columns', 'booth_grid_gap',
     ];
 
     public function edit(): View
@@ -33,9 +33,9 @@ class BoothSettingsController extends Controller
         if ($request->hasFile('booth_template')) {
             $existing = SiteSetting::get('booth_template_path');
             if ($existing) {
-                Storage::disk('public')->delete($existing);
+                WebImage::delete($existing);
             }
-            $data['booth_template_path'] = $request->file('booth_template')->store('site', 'public');
+            $data['booth_template_path'] = WebImage::store($request->file('booth_template'), 'site');
         }
 
         SiteSetting::setMany($data);

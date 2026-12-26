@@ -1,56 +1,62 @@
 <x-admin-layout title="School Details">
-    <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div>
-            <h2 class="font-display text-2xl font-semibold text-gray-900">{{ $school->name }}</h2>
-            <p class="text-sm text-gray-500">{{ $school->user->email ?? '' }}</p>
+    <x-back-link :href="route('admin.schools.index')">Schools</x-back-link>
+
+    <div class="mb-8 flex flex-wrap items-center gap-4">
+        <x-school-avatar :school="$school" class="!h-16 !w-16 !text-lg" />
+        <div class="min-w-0 flex-1 basis-60">
+            <h2 class="break-words text-2xl font-semibold text-navy-900">{{ $school->name }}</h2>
+            <p class="break-words text-sm text-gray-600">{{ $school->user->email ?? '' }}</p>
         </div>
-        <div class="flex flex-wrap gap-2">
-            <a href="{{ route('admin.schools.edit', $school) }}" class="rounded-full border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">Edit</a>
-        </div>
+        <x-school-status :school="$school" />
+        @if ($school->is_published)
+            <form method="POST" action="{{ route('admin.schools.unpublish', $school) }}">
+                @csrf
+                <button class="btn btn-secondary">Unpublish</button>
+            </form>
+        @else
+            <form method="POST" action="{{ route('admin.schools.publish', $school) }}">
+                @csrf
+                <button class="btn btn-secondary">Publish</button>
+            </form>
+        @endif
+        <a href="{{ route('admin.schools.edit', $school) }}" class="btn btn-primary">Edit school</a>
     </div>
 
     <div class="grid gap-6 lg:grid-cols-3">
         <div class="lg:col-span-2 space-y-6">
-            <div class="rounded-xl bg-white p-6 shadow-sm ring-1 ring-gray-100">
-                <h3 class="text-sm font-semibold uppercase tracking-wide text-gray-500">Profile</h3>
-                <dl class="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-                    <div><dt class="text-gray-500">School Type</dt><dd class="text-gray-900">{{ $school->schoolTypeLabel() }}</dd></div>
-                    <div><dt class="text-gray-500">Contact Person</dt><dd class="text-gray-900">{{ $school->contact_person ?: '—' }}</dd></div>
-                    <div><dt class="text-gray-500">Contact Email</dt><dd class="text-gray-900">{{ $school->contact_email ?: '—' }}</dd></div>
-                    <div><dt class="text-gray-500">Phone</dt><dd class="text-gray-900">{{ $school->contact_phone ?: '—' }}</dd></div>
-                    <div><dt class="text-gray-500">Website</dt><dd class="text-gray-900">{{ $school->website ?: '—' }}</dd></div>
-                    <div class="sm:col-span-2"><dt class="text-gray-500">Address</dt><dd class="text-gray-900">{{ $school->address ?: '—' }}</dd></div>
-                    <div class="sm:col-span-2"><dt class="text-gray-500">Short Description</dt><dd class="text-gray-900">{{ $school->short_description ?: '—' }}</dd></div>
+            <div class="card p-6">
+                <h3 class="card-title">Profile</h3>
+                <dl class="mt-4 grid gap-5 text-sm sm:grid-cols-2">
+                    <div><dt class="text-gray-600">School Type</dt><dd class="mt-0.5 break-words font-medium text-navy-900">{{ $school->schoolTypeLabel() }}</dd></div>
+                    <div><dt class="text-gray-600">Contact Person</dt><dd class="mt-0.5 break-words font-medium text-navy-900">{{ $school->contact_person ?: '—' }}</dd></div>
+                    <div><dt class="text-gray-600">Contact Email</dt><dd class="mt-0.5 break-words font-medium text-navy-900">{{ $school->contact_email ?: '—' }}</dd></div>
+                    <div><dt class="text-gray-600">Phone</dt><dd class="mt-0.5 break-words font-medium text-navy-900">{{ $school->contact_phone ?: '—' }}</dd></div>
+                    <div><dt class="text-gray-600">Website</dt><dd class="mt-0.5 break-words font-medium text-navy-900">{{ $school->website ?: '—' }}</dd></div>
+                    <div class="sm:col-span-2"><dt class="text-gray-600">Address</dt><dd class="mt-0.5 break-words font-medium text-navy-900">{{ $school->address ?: '—' }}</dd></div>
+                    <div class="sm:col-span-2"><dt class="text-gray-600">Short Description</dt><dd class="mt-0.5 break-words font-medium text-navy-900">{{ $school->short_description ?: '—' }}</dd></div>
                 </dl>
             </div>
 
-            <div class="rounded-xl bg-white p-6 shadow-sm ring-1 ring-gray-100">
-                <h3 class="text-sm font-semibold uppercase tracking-wide text-gray-500">Programs ({{ $school->programs->count() }})</h3>
-                <ul class="mt-3 space-y-2 text-sm">
-                    @forelse ($school->programs as $program)
-                        <li class="text-gray-800">• {{ $program->title }}</li>
-                    @empty
-                        <li class="text-gray-500">No programs added.</li>
-                    @endforelse
-                </ul>
-                <a href="{{ route('admin.schools.programs.index', $school) }}" class="mt-3 inline-block text-sm font-medium text-indigo-600 hover:underline">Manage programs &rarr;</a>
-            </div>
-
-            <div class="rounded-xl bg-white p-6 shadow-sm ring-1 ring-gray-100">
-                <h3 class="text-sm font-semibold uppercase tracking-wide text-gray-500">Gallery ({{ $school->galleryImages->count() }})</h3>
-                <a href="{{ route('admin.schools.gallery.index', $school) }}" class="mt-2 inline-block text-sm font-medium text-indigo-600 hover:underline">Manage gallery &rarr;</a>
-            </div>
-
-            <div class="rounded-xl bg-white p-6 shadow-sm ring-1 ring-gray-100">
-                <h3 class="text-sm font-semibold uppercase tracking-wide text-gray-500">Applications ({{ $school->applications->count() }})</h3>
-                <a href="{{ route('admin.applications.index', ['school' => $school->id]) }}" class="mt-2 inline-block text-sm font-medium text-indigo-600 hover:underline">View all applications &rarr;</a>
+            <div class="card divide-y divide-gray-100">
+                @foreach ([
+                    ['Programs', $school->programs->count(), route('admin.schools.programs.index', $school), 'list'],
+                    ['Gallery photos', $school->galleryImages->count(), route('admin.schools.gallery.index', $school), 'image'],
+                    ['Applications', $school->applications->count(), route('admin.applications.index', ['school' => $school->id]), 'file'],
+                ] as [$label, $total, $url, $icon])
+                    <a href="{{ $url }}" class="flex min-h-[3.75rem] items-center gap-3 px-6 text-sm font-semibold text-navy-900 transition-colors hover:bg-gray-50">
+                        <x-icon :name="$icon" class="h-5 w-5 text-brand-600" />
+                        <span class="flex-1">{{ $label }}</span>
+                        <span class="tabular-nums text-gray-600">{{ number_format($total) }}</span>
+                        <span aria-hidden="true" class="text-gray-400">&rarr;</span>
+                    </a>
+                @endforeach
             </div>
         </div>
 
-        <div>
+        <div class="hall self-start rounded-xl p-8">
             <div class="booth-frame mx-auto max-w-xs">
                 @if (! empty($boothSettings['booth_template_path']))
-                    <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($boothSettings['booth_template_path']) }}" class="booth-template-img" alt="">
+                    <img src="{{ \App\Support\WebImage::url($boothSettings['booth_template_path']) }}" class="booth-template-img" alt="">
                 @else
                     <x-booth-placeholder-svg class="booth-template-svg" />
                 @endif

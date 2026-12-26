@@ -8,7 +8,6 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
-        channels: __DIR__.'/../routes/channels.php',
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
@@ -36,6 +35,12 @@ return Application::configure(basePath: dirname(__DIR__))
             prepend: \App\Http\Middleware\CheckDevMode::class,
         );
 
+        // The maintenance page is translated, so the language has to be known first.
+        $middleware->prependToPriorityList(
+            before: \App\Http\Middleware\CheckDevMode::class,
+            prepend: \App\Http\Middleware\SetLocale::class,
+        );
+
         $middleware->redirectGuestsTo(function ($request) {
             if ($request->is('admin/*')) {
                 return route('admin.login');
@@ -59,5 +64,7 @@ return Application::configure(basePath: dirname(__DIR__))
         });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        $exceptions->respond(fn ($response, $e, $request) => $response->getStatusCode() === 419
+            ? \App\Exceptions\ExpiredPageResponse::for($request)
+            : $response);
     })->create();

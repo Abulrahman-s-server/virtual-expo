@@ -1,25 +1,29 @@
-<x-school-layout title="Gallery">
-    <div class="mb-6 rounded-xl bg-white p-6 shadow-sm ring-1 ring-gray-100">
-        <h2 class="text-base font-semibold text-gray-900">Upload Image</h2>
-        <form method="POST" action="{{ route('school.gallery.store') }}" enctype="multipart/form-data" class="mt-4 flex flex-wrap items-end gap-4">
-            @csrf
-            <input type="file" name="image" accept="image/*" required class="rounded-lg border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
-            <button class="rounded-full bg-indigo-600 px-5 py-2 text-sm font-semibold text-white shadow hover:bg-indigo-500">Upload</button>
-        </form>
-    </div>
+<x-school-layout title="Photos">
+    <x-page-heading title="Your photos" subtitle="Show teachers your campus, classrooms and people." />
 
-    <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        @forelse ($images as $image)
-            <div class="group relative aspect-square overflow-hidden rounded-xl bg-gray-100">
-                <img src="{{ $image->url() }}" alt="" class="h-full w-full object-cover">
-                <form method="POST" action="{{ route('school.gallery.destroy', $image) }}" onsubmit="return confirm('Remove this image?')"
-                      class="absolute right-2 top-2 opacity-0 transition group-hover:opacity-100">
-                    @csrf @method('DELETE')
-                    <button class="rounded-full bg-red-600 px-2.5 py-1 text-xs font-semibold text-white shadow">Remove</button>
-                </form>
-            </div>
-        @empty
-            <p class="text-sm text-gray-500">No gallery images uploaded yet.</p>
-        @endforelse
-    </div>
+    {{-- Choosing a photo sends it straight away: one step instead of two. --}}
+    <form method="POST" action="{{ route('school.gallery.store') }}" enctype="multipart/form-data" x-data="{ sending: false }">
+        @csrf
+        <label for="gallery-image" class="cv-dropzone flex cursor-pointer flex-col items-center gap-3 rounded-3xl border-2 border-dashed border-brand-300 bg-brand-50/60 px-6 py-10 text-center transition-colors hover:border-brand-600">
+            <span class="flex h-16 w-16 items-center justify-center rounded-full bg-brand-600 text-white"><x-icon name="image" class="h-8 w-8" /></span>
+            <span class="text-xl font-semibold text-navy-900" x-text="sending ? 'Adding your photo...' : 'Add a photo'" role="status">Add a photo</span>
+            <span class="text-gray-700">JPG or PNG, up to 4 MB</span>
+            <input id="gallery-image" type="file" name="image" accept="image/*" required class="sr-only" @change="if ($el.files.length) { sending = true; $el.form.submit() }">
+        </label>
+        <noscript><button class="btn btn-primary mt-3">Upload</button></noscript>
+    </form>
+
+    @if ($images->isNotEmpty())
+        <ul class="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3">
+            @foreach ($images as $image)
+                <li class="card overflow-hidden">
+                    <a href="{{ $image->url() }}" target="_blank" rel="noopener"><img src="{{ $image->thumbUrl() }}" alt="Photo {{ $loop->iteration }}" loading="lazy" class="aspect-[4/3] w-full object-cover"></a>
+                    <form method="POST" action="{{ route('school.gallery.destroy', $image) }}" onsubmit="return confirm('Remove this photo?')" class="p-2">
+                        @csrf @method('DELETE')
+                        <button class="btn btn-danger-quiet w-full" aria-label="Remove photo {{ $loop->iteration }}">Remove</button>
+                    </form>
+                </li>
+            @endforeach
+        </ul>
+    @endif
 </x-school-layout>

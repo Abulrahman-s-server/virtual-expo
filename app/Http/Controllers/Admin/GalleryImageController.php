@@ -6,9 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\GalleryImage;
 use App\Models\School;
 use App\Services\ActivityLogger;
+use App\Support\WebImage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class GalleryImageController extends Controller
@@ -27,7 +27,7 @@ class GalleryImageController extends Controller
             'image' => ['required', 'image', 'max:4096'],
         ]);
 
-        $path = $request->file('image')->store('gallery', 'public');
+        $path = WebImage::store($request->file('image'), 'gallery');
 
         $school->galleryImages()->create([
             'path' => $path,
@@ -43,7 +43,7 @@ class GalleryImageController extends Controller
     {
         abort_if($image->school_id !== $school->id, 404);
 
-        Storage::disk('public')->delete($image->path);
+        WebImage::delete($image->path);
         $image->delete();
 
         ActivityLogger::log('admin.gallery_image_removed', "Admin removed a gallery image for {$school->name}", $school);

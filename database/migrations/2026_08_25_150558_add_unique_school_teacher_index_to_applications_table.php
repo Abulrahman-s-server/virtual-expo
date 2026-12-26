@@ -48,6 +48,14 @@ return new class extends Migration
      */
     public function down(): void
     {
+        // MySQL dropped its own school_id index once the unique one covered it,
+        // and the foreign key still needs one, so put it back first.
+        if (! Schema::hasIndex('applications', ['school_id'])) {
+            Schema::table('applications', function (Blueprint $table) {
+                $table->index('school_id');
+            });
+        }
+
         Schema::table('applications', function (Blueprint $table) {
             $table->dropUnique(['school_id', 'teacher_id']);
         });

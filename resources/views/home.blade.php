@@ -1,205 +1,245 @@
+@php
+    $siteName = $content['site_name'] ?: 'Virtual School Expo';
+    $heroImage = \App\Support\WebImage::url($content['site_background_path'] ?? null);
+    $types = $schools->pluck('school_type')->filter()->unique();
+    $isTeacher = (bool) auth()->user()?->isTeacher();
+    $sentCount = $schools->whereIn('id', $existingApplications->keys())->count();
+    $navLinks = ['#top' => __('Home'), '#schools' => __('Schools'), '#about' => __('About'), '#contact' => __('Contact')];
+@endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}" class="scroll-smooth">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <script>
-        if (localStorage.getItem('site-theme') === 'light') {
-            document.documentElement.setAttribute('data-theme', 'light');
-        }
-    </script>
-    <title>{{ $content['site_name'] ?? 'Virtual School Expo' }}</title>
+    <title>{{ $siteName }}</title>
     <meta name="description" content="{{ $content['hero_description'] ?? '' }}">
     @include('partials.favicon')
     @include('partials.social-meta')
-
-    <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700|fraunces:500,600,700|cairo:400,500,600,700&display=swap" rel="stylesheet" />
+    @include('partials.fonts')
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="font-sans text-gray-900 antialiased @if (! empty($content['site_background_path'])) site-fixed-bg @endif"
-    @if (! empty($content['site_background_path']))
-        style="background-image: url('{{ \Illuminate\Support\Facades\Storage::disk('public')->url($content['site_background_path']) }}');"
-    @endif
->
+<body class="bg-white font-sans text-gray-700 antialiased">
+    <a href="#schools" class="btn btn-primary fixed start-4 top-4 z-50 -translate-y-24 focus:translate-y-0">{{ __('Skip to school booths') }}</a>
 
-    <header class="site-nav fixed inset-x-0 top-0 z-40 border-b border-white/10 bg-gray-950/70 backdrop-blur">
-        <nav class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
-            @php $navLogoHeight = $content['nav_logo_height'] ?? 48; @endphp
-            <a href="#top" class="flex items-center gap-2">
-                @if (! empty($content['expo_logo_path']))
-                    <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($content['expo_logo_path']) }}" alt="Logo" style="height: {{ $navLogoHeight }}px;" class="w-auto rounded-lg object-contain">
-                @else
-                    <span class="flex items-center justify-center rounded-lg bg-indigo-500 font-bold text-white" style="height: {{ $navLogoHeight }}px; width: {{ $navLogoHeight }}px; font-size: {{ max(10, $navLogoHeight * 0.35) }}px;">VE</span>
-                @endif
-                @if ($content['show_site_name_in_nav'] ?? true)
-                    <span class="site-nav-title ps-3 font-display text-lg font-semibold text-white">
-                        {{ $content['site_name'] ?? 'Virtual School Expo' }}
-                    </span>
-                @endif
-            </a>
+    <header class="sticky top-0 z-40 border-b border-gray-200 bg-white" x-data="{ open: false }" @keydown.escape="open = false">
+        <div class="mx-auto flex min-h-[4.5rem] max-w-7xl items-center justify-between gap-4 px-4 py-2 sm:px-6 lg:px-8">
+            <a href="#top" class="min-w-0"><x-brand /></a>
 
-            <div class="hidden items-center gap-8 text-sm font-medium text-gray-200 md:flex">
-                <a href="#top" class="site-nav-link transition hover:text-white">{{ __('Home') }}</a>
-                <a href="#about" class="site-nav-link transition hover:text-white">{{ __('About') }}</a>
-                <a href="#schools" class="site-nav-link transition hover:text-white">{{ __('Schools') }}</a>
-                <a href="#contact" class="site-nav-link transition hover:text-white">{{ __('Contact') }}</a>
-            </div>
+            <nav class="hidden items-center gap-1 lg:flex" aria-label="{{ __('Main menu') }}">
+                @foreach ($navLinks as $href => $label)
+                    <a href="{{ $href }}" class="rounded-lg px-3.5 py-2.5 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-100 hover:text-navy-900">{{ $label }}</a>
+                @endforeach
+            </nav>
 
-            <div class="flex items-center gap-3">
-                <x-lang-switcher />
+            <div class="flex shrink-0 items-center gap-2">
+                <div class="hidden sm:block"><x-lang-switcher /></div>
                 @auth
                     @php
                         $navUser = auth()->user();
                         $dashboardRoute = match (true) {
                             $navUser->isAdmin() => route('admin.dashboard'),
                             $navUser->isSchool() => route('school.dashboard'),
-                            default => route('home'),
+                            default => route('profile.edit'),
                         };
                         $navUserName = $navUser->isSchool() ? ($navUser->school->name ?? $navUser->name) : $navUser->name;
-                        $navInitials = \Illuminate\Support\Str::of($navUserName)->explode(' ')->map(fn ($w) => mb_substr($w, 0, 1))->take(2)->implode('');
                     @endphp
-                    <a href="{{ $dashboardRoute }}" class="flex items-center gap-2 rounded-full bg-white py-1.5 ps-1.5 pe-4 text-sm font-semibold text-gray-900 shadow transition hover:bg-gray-100">
-                        <span class="flex h-7 w-7 items-center justify-center rounded-full bg-indigo-500 text-xs font-bold uppercase text-white">{{ $navInitials }}</span>
-                        <span class="max-w-[10rem] truncate">{{ $navUserName }}</span>
+                    <a href="{{ $dashboardRoute }}" class="flex h-11 items-center gap-2.5 rounded-lg px-2 text-sm font-semibold text-navy-900 transition-colors hover:bg-gray-100">
+                        <span class="flex h-8 w-8 items-center justify-center rounded-full bg-navy-900 text-white"><x-icon name="user" class="h-4 w-4" /></span>
+                        <span class="hidden max-w-[10rem] truncate md:block">{{ $navUserName }}</span>
+                        <span class="sr-only">{{ $navUser->isTeacher() ? __('Your account') : __('Dashboard') }}</span>
                     </a>
-                    <form method="POST" action="{{ route('logout') }}">
+                    <form method="POST" action="{{ route('logout') }}" class="hidden sm:block">
                         @csrf
-                        <button type="submit" class="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-gray-200 transition hover:bg-white/20 hover:text-white" aria-label="{{ __('Log out') }}" title="{{ __('Log out') }}">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9" />
-                            </svg>
-                        </button>
+                        <button type="submit" class="flex h-11 w-11 items-center justify-center rounded-lg text-gray-600 transition-colors hover:bg-gray-100 hover:text-navy-900" aria-label="{{ __('Log out') }}" title="{{ __('Log out') }}"><x-icon name="logout" class="h-5 w-5 rtl:-scale-x-100" /></button>
                     </form>
                 @else
-                    <a href="{{ route('login') }}" class="rounded-full bg-white px-4 py-2 text-sm font-semibold text-gray-900 shadow transition hover:bg-gray-100">
-                        {{ __('Login') }}
-                    </a>
+                    <a href="{{ route('login') }}" class="btn btn-navy">{{ __('Login') }}</a>
+                @endauth
+                <button type="button" class="-me-2 flex h-11 w-11 items-center justify-center rounded-lg text-navy-900 hover:bg-gray-100 lg:hidden" @click="open = !open" :aria-expanded="open" aria-controls="mobile-menu" aria-label="{{ __('Main menu') }}">
+                    <x-icon name="menu" class="h-6 w-6" x-show="!open" />
+                    <x-icon name="close" class="h-6 w-6" x-show="open" x-cloak />
+                </button>
+            </div>
+        </div>
+
+        <div id="mobile-menu" x-show="open" x-cloak class="border-t border-gray-100 px-4 py-3 lg:hidden">
+            @foreach ($navLinks as $href => $label)
+                <a href="{{ $href }}" @click="open = false" class="flex min-h-[2.75rem] items-center rounded-lg px-3 font-semibold text-navy-900 hover:bg-gray-50">{{ $label }}</a>
+            @endforeach
+            <div class="mt-3 flex items-center justify-between border-t border-gray-100 px-3 pt-4 sm:hidden">
+                <x-lang-switcher />
+                @auth
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit" class="link min-h-[2.75rem] text-sm">{{ __('Log out') }}</button>
+                    </form>
                 @endauth
             </div>
-        </nav>
-
-        <div class="flex justify-center gap-6 border-t border-white/10 py-2 text-xs font-medium text-gray-300 md:hidden">
-            <a href="#about" class="site-nav-link">{{ __('About') }}</a>
-            <a href="#schools" class="site-nav-link">{{ __('Schools') }}</a>
-            <a href="#contact" class="site-nav-link">{{ __('Contact') }}</a>
         </div>
     </header>
 
     <main>
-        <section id="top" class="hero-gradient relative flex min-h-screen items-center overflow-hidden pt-24"
+        @if (session('status'))
+            <p role="status" class="border-b border-emerald-200 bg-emerald-50 px-4 py-3 text-center text-sm font-medium text-emerald-900">{{ session('status') }}</p>
+        @endif
+        <section class="relative isolate flex min-h-[34rem] items-center overflow-hidden bg-navy-950 {{ $isTeacher ? 'lg:min-h-[30rem]' : 'lg:min-h-[min(44rem,calc(100vh-4.5rem))]' }}"
                  style="--hero-overlay-opacity: {{ ($content['hero_overlay_opacity'] ?? 70) / 100 }};">
-            <div class="relative z-10 mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-6 lg:grid-cols-2 lg:gap-16">
-                <div class="flex justify-center lg:justify-end">
-                    @if (! empty($content['expo_logo_path']))
-                        <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($content['expo_logo_path']) }}" alt="Logo" class="w-full max-w-xs object-contain drop-shadow-2xl sm:max-w-sm lg:max-w-md">
-                    @else
-                        <span class="flex h-48 w-48 items-center justify-center rounded-3xl bg-indigo-500 text-6xl font-bold text-white shadow-2xl sm:h-56 sm:w-56 lg:h-64 lg:w-64">VE</span>
-                    @endif
-                </div>
+            @if ($heroImage)
+                <img src="{{ $heroImage }}" alt="" fetchpriority="high" class="absolute inset-0 -z-20 h-full w-full object-cover">
+            @else
+                <x-expo-hall class="absolute inset-0 -z-20 h-full w-full" />
+            @endif
+            <div class="hero-overlay absolute inset-0 -z-10"></div>
 
-                <div class="text-center lg:text-start">
-                    <h1 class="font-display text-4xl font-semibold leading-tight text-white sm:text-6xl">
-                        {{ $content['hero_headline'] ?? 'Discover Your Future School' }}
+            <div class="mx-auto w-full max-w-7xl px-4 pb-32 pt-20 sm:px-6 lg:px-8 lg:pb-36">
+                <div class="max-w-2xl">
+                    @if ($isTeacher)
+                        <p class="mb-4 text-lg font-semibold text-gold-300 sm:text-xl">{{ __('Hello, :name', ['name' => \Illuminate\Support\Str::of(auth()->user()->name)->before(' ')]) }}</p>
+                    @endif
+                    <h1 class="text-balance font-display text-[2.75rem] font-medium leading-[1.04] tracking-[-0.02em] text-white sm:text-6xl lg:text-7xl">
+                        {{ $content['hero_headline'] ?: __('Discover Your Future School') }}
                     </h1>
                     @if (! empty($content['hero_description']))
-                        <p class="mx-auto mt-6 max-w-2xl text-lg text-gray-300 lg:mx-0">{{ $content['hero_description'] }}</p>
+                        <p class="mt-6 max-w-xl text-lg leading-relaxed text-navy-100 sm:text-xl">{{ $content['hero_description'] }}</p>
                     @endif
-                    <div class="mt-10 flex flex-wrap items-center justify-center gap-4 lg:justify-start">
-                        <a href="#schools" class="rounded-full bg-indigo-500 px-7 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-500/30 transition hover:bg-indigo-400">
-                            {{ __('Explore Booths') }}
-                        </a>
+                    <div class="mt-9 flex flex-wrap gap-3">
+                        <a href="#schools" class="btn btn-lg bg-white text-navy-900 hover:bg-navy-100">{{ __('Visit the booths') }}</a>
+                        @guest
+                            <a href="{{ route('teacher.register') }}" class="btn btn-lg border border-white/50 text-white hover:bg-white/10">{{ __('Register as a teacher') }}</a>
+                        @endguest
                     </div>
                 </div>
             </div>
-
-            <a href="#about" class="absolute bottom-8 left-1/2 z-10 -translate-x-1/2 text-gray-400 transition hover:text-white" aria-label="Scroll down">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 animate-bounce" viewBox="0 0 20 20" fill="currentColor">
-                    <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
-                </svg>
-            </a>
         </section>
 
-        <section id="about" class="bg-white py-24">
-            <div class="mx-auto max-w-3xl px-6 text-center">
-                <h2 class="font-display text-3xl font-semibold text-gray-900 sm:text-4xl">{{ __('About the Expo') }}</h2>
-                @if (! empty($content['about_content']))
-                    <p class="mt-6 whitespace-pre-line text-lg leading-relaxed text-gray-600">{{ $content['about_content'] }}</p>
+        <section id="schools" class="hall pb-24 lg:pb-32" data-booth-hall>
+            <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                @if ($schools->isNotEmpty())
+                    <div class="relative z-10 -mt-16 rounded-2xl bg-white p-4 shadow-lift sm:p-5">
+                        <div class="flex flex-col gap-3 lg:flex-row lg:items-center">
+                            <div class="relative flex-1">
+                                <label for="booth-search" class="sr-only">{{ __('Search schools') }}</label>
+                                <x-icon name="search" class="pointer-events-none absolute start-4 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-500" />
+                                <input id="booth-search" type="search" autocomplete="off" placeholder="{{ __('Search schools or programs') }}" class="field h-[3.25rem] w-full !ps-12 !text-base">
+                            </div>
+                            @if ($types->count() > 1 || $isTeacher)
+                                <div class="flex gap-2 overflow-x-auto [scrollbar-width:none]" role="group" aria-label="{{ __('School Type') }}">
+                                    @foreach (collect(['' => __('All')])->union(collect(['national' => __('National'), 'international' => __('International'), 'online' => __('Online')])->only($types)) as $type => $label)
+                                        <button type="button" data-booth-type="{{ $type }}" aria-pressed="{{ $type === '' ? 'true' : 'false' }}"
+                                                class="btn h-[3.25rem] shrink-0 border border-gray-300 text-navy-900 hover:bg-gray-50 aria-pressed:border-navy-900 aria-pressed:bg-navy-900 aria-pressed:text-white">{{ $label }}</button>
+                                    @endforeach
+                                    @if ($isTeacher)
+                                        <button type="button" data-booth-type="sent" aria-pressed="false" class="btn h-[3.25rem] shrink-0 border border-gray-300 text-navy-900 hover:bg-gray-50 aria-pressed:border-navy-900 aria-pressed:bg-navy-900 aria-pressed:text-white {{ $sentCount ? '' : 'hidden' }}"><x-icon name="check" class="h-4 w-4" />{{ __('CV sent') }}</button>
+                                    @endif
+                                </div>
+                            @endif
+                        </div>
+                    </div>
                 @endif
-            </div>
-        </section>
 
-        <section id="schools" class="py-24">
-            <div class="mx-auto max-w-7xl px-6">
-                <div class="site-schools-panel mx-auto max-w-3xl rounded-3xl bg-gray-950/70 px-6 py-10 text-center shadow-xl backdrop-blur-sm sm:px-10 sm:py-14">
-                    <h2 class="site-schools-heading font-display text-4xl font-bold tracking-tight text-white sm:text-6xl">
-                        {{ $content['schools_heading_prefix'] ?? 'Welcome to the' }} <span class="site-gradient-text bg-gradient-to-r from-indigo-300 to-pink-300 bg-clip-text text-transparent">{{ $content['schools_heading_highlight'] ?? 'Virtual School Expo' }}</span>
+                <div class="mx-auto max-w-3xl pt-16 text-center lg:pt-20">
+                    <h2 class="text-balance font-display text-4xl font-medium tracking-[-0.01em] text-white sm:text-5xl">
+                        {{ $content['schools_heading_prefix'] ?: __('Welcome to the') }}
+                        <span class="text-gold-300">{{ $content['schools_heading_highlight'] ?: __('Virtual School Expo') }}</span>
                     </h2>
-                    <p class="site-schools-subtitle mt-4 text-gray-200">{{ __('Click on any booth to explore programs, media, and get in touch directly.') }}</p>
                 </div>
+
+                @if ($schools->isNotEmpty())
+                    @if ($allowApplications && (auth()->guest() || $isTeacher))
+                        <ol class="mx-auto mt-10 grid max-w-3xl grid-cols-3 gap-3 text-center sm:gap-8">
+                            @foreach ([['search', __('Pick a school')], ['booth', __('Look around its booth')], ['file', __('Send your CV')]] as [$icon, $step])
+                                <li class="relative flex flex-col items-center">
+                                    @unless ($loop->last)
+                                        <span class="absolute start-[calc(50%+2.5rem)] top-7 hidden h-px w-[calc(100%-3rem)] bg-gold-300/50 sm:block" aria-hidden="true"></span>
+                                    @endunless
+                                    <span class="flex h-14 w-14 items-center justify-center rounded-full border border-gold-300/60 bg-navy-900 text-gold-300"><x-icon :name="$icon" class="h-6 w-6" /></span>
+                                    <span class="mt-3 text-balance text-sm font-semibold leading-snug text-white sm:text-lg">{{ $step }}</span>
+                                </li>
+                            @endforeach
+                        </ol>
+                    @endif
+                    <p class="sr-only" role="status" data-booth-count data-template="{{ __('Showing :shown of :total schools') }}"></p>
+                @endif
 
                 @if ($schools->isEmpty())
-                    <p class="site-schools-empty mt-16 text-center text-gray-500">{{ __('No school booths are published yet. Please check back soon.') }}</p>
+                    <p class="mx-auto mt-12 max-w-md rounded-2xl border border-white/15 px-6 py-12 text-center text-navy-100">{{ __('No school booths are published yet. Please check back soon.') }}</p>
                 @else
-                    <div class="booth-grid mx-auto mt-20"
-                         style="--booth-cols: {{ $boothGrid['booth_grid_columns'] ?? 2 }}; --booth-gap: {{ $boothGrid['booth_grid_gap'] ?? 2.5 }}rem;">
+                    <div class="booth-grid mt-14 lg:mt-16"
+                         style="--booth-cols: {{ (int) ($boothGrid['booth_grid_columns'] ?? 2) }}; --booth-gap: {{ (float) ($boothGrid['booth_grid_gap'] ?? 2.5) }}rem;">
                         @foreach ($schools as $school)
-                            <x-booth-card :school="$school" :booth-settings="$boothSettings" />
+                            <x-booth-card :school="$school" :booth-settings="$boothSettings" :applied="$existingApplications->has($school->id)" />
                         @endforeach
+                    </div>
+                    <div class="mt-14 hidden text-center" data-booth-empty>
+                        <p class="text-lg text-white">{{ __('No schools match your search.') }}</p>
+                        <button type="button" class="btn mt-5 border border-white/40 text-white hover:bg-white/10" data-booth-reset>{{ __('Show all schools') }}</button>
                     </div>
                 @endif
             </div>
         </section>
 
-        <section id="contact" class="bg-white py-24">
-            <div class="mx-auto max-w-3xl px-6 text-center">
-                <h2 class="font-display text-3xl font-semibold text-gray-900 sm:text-4xl">{{ __('Contact & Support') }}</h2>
-                @if (! empty($content['support_info']))
-                    <p class="mt-4 text-gray-600">{{ $content['support_info'] }}</p>
+        <section id="about" class="py-20 lg:py-28">
+            <div class="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8">
+                <h2 class="text-balance font-display text-4xl font-medium tracking-[-0.01em] text-navy-900 sm:text-5xl lg:col-span-5">{{ __('About the Expo') }}</h2>
+                @if (! empty($content['about_content']))
+                    <p dir="auto" class="rtl:text-right max-w-2xl whitespace-pre-line text-lg leading-relaxed text-gray-700 lg:col-span-7">{{ $content['about_content'] }}</p>
                 @endif
-                <div class="mt-8 grid gap-4 text-sm text-gray-700 sm:grid-cols-2">
-                    @if (! empty($content['contact_email']))
-                        <div class="rounded-xl bg-gray-50 p-5">
-                            <p class="font-semibold text-gray-900">{{ __('Email') }}</p>
-                            <a href="mailto:{{ $content['contact_email'] }}" class="mt-1 block text-indigo-600 hover:underline">{{ $content['contact_email'] }}</a>
-                        </div>
-                    @endif
-                    @if (! empty($content['contact_phone']))
-                        <div class="rounded-xl bg-gray-50 p-5">
-                            <p class="font-semibold text-gray-900">{{ __('Phone / WhatsApp') }}</p>
-                            <p class="mt-1">{{ $content['contact_phone'] }}</p>
-                        </div>
+            </div>
+        </section>
+
+        <section id="contact" class="border-t border-gray-200 bg-navy-50 py-20 lg:py-28">
+            <div class="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8">
+                <div class="lg:col-span-5">
+                    <h2 class="text-balance font-display text-4xl font-medium tracking-[-0.01em] text-navy-900 sm:text-5xl">{{ __('Contact & Support') }}</h2>
+                    @if (! empty($content['support_info']))
+                        <p dir="auto" class="rtl:text-right mt-5 max-w-md text-lg leading-relaxed text-gray-700">{{ $content['support_info'] }}</p>
                     @endif
                 </div>
+                <dl class="divide-y divide-navy-200 border-y border-navy-200 lg:col-span-7">
+                    @foreach ([
+                        ['mail', __('Email'), $content['contact_email'] ?? null, 'mailto:'.($content['contact_email'] ?? '')],
+                        ['phone', __('Phone / WhatsApp'), $content['contact_phone'] ?? null, 'tel:'.preg_replace('/[^\d+]/', '', (string) ($content['contact_phone'] ?? ''))],
+                        ['pin', __('Address'), $content['contact_address'] ?? null, null],
+                    ] as [$icon, $label, $value, $href])
+                        @if (filled($value))
+                            <div class="flex items-start gap-4 py-5">
+                                <x-icon :name="$icon" class="mt-0.5 h-6 w-6 text-brand-600" />
+                                <div class="min-w-0">
+                                    <dt class="text-sm font-medium text-gray-600">{{ $label }}</dt>
+                                    <dd class="mt-0.5 break-words text-lg font-semibold text-navy-900">
+                                        @if ($href)
+                                            <a href="{{ $href }}" class="underline-offset-4 hover:underline"><bdi>{{ $value }}</bdi></a>
+                                        @else
+                                            {{ $value }}
+                                        @endif
+                                    </dd>
+                                </div>
+                            </div>
+                        @endif
+                    @endforeach
+                </dl>
             </div>
         </section>
     </main>
 
-    <footer class="bg-gray-950 py-10 text-center text-sm text-gray-400">
-        <p>{{ $content['footer_text'] ?? '© '.date('Y').' '.__('Virtual School Expo. All rights reserved.') }}</p>
+    <footer class="bg-navy-950 pb-28 pt-10 text-sm text-navy-200 sm:pb-10">
+        <div class="mx-auto flex max-w-7xl flex-col gap-5 px-4 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8 lg:pe-56">
+            <p>{{ $content['footer_text'] ?: '© '.date('Y').' '.__('Virtual School Expo. All rights reserved.') }}</p>
+            <nav class="flex flex-wrap gap-x-6 gap-y-2" aria-label="{{ __('Footer') }}">
+                @foreach ($navLinks as $href => $label)
+                    <a href="{{ $href }}" class="font-medium text-white underline-offset-4 hover:underline">{{ $label }}</a>
+                @endforeach
+            </nav>
+        </div>
     </footer>
 
     @foreach ($schools as $school)
-        <x-booth-modal :school="$school" :allow-applications="$allowApplications" :modal-opacity="$boothModalOpacity ?? 90" :applied-at="$existingApplications->get($school->id)" />
+        <x-booth-modal :school="$school" :booth-settings="$boothSettings" :allow-applications="$allowApplications" :last-cv="$lastCv" :applied-at="$existingApplications->get($school->id)" />
     @endforeach
 
-    <script>
-        document.getElementById('theme-toggle')?.addEventListener('click', () => {
-            const root = document.documentElement;
-            const isLight = root.getAttribute('data-theme') === 'light';
-            root.setAttribute('data-theme', isLight ? 'dark' : 'light');
-            localStorage.setItem('site-theme', isLight ? 'dark' : 'light');
-            document.getElementById('theme-icon-moon').classList.toggle('hidden', isLight);
-            document.getElementById('theme-icon-sun').classList.toggle('hidden', ! isLight);
-        });
-
-        if (document.documentElement.getAttribute('data-theme') === 'light') {
-            document.getElementById('theme-icon-moon')?.classList.add('hidden');
-            document.getElementById('theme-icon-sun')?.classList.remove('hidden');
-        }
-    </script>
     <x-whatsapp-button />
+    <x-dev-sign-in />
 </body>
 </html>

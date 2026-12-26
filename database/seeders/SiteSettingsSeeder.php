@@ -35,7 +35,6 @@ class SiteSettingsSeeder extends Seeder
             'booth_name_y' => 7.3,
             'booth_grid_columns' => 2,
             'booth_grid_gap' => 2.5,
-            'booth_modal_opacity' => 90,
         ];
 
         foreach ($defaults as $key => $value) {

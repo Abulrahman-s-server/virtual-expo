@@ -7,149 +7,132 @@
     <title>{{ $title ?? 'Admin' }} — {{ \App\Models\SiteSetting::get('site_name', 'Virtual School Expo') }}</title>
     @include('partials.favicon')
     @include('partials.social-meta')
+    @include('partials.fonts')
 
-    <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700&display=swap" rel="stylesheet" />
-
-    @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/admin-echo.js'])
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="font-sans antialiased bg-gray-50 text-gray-900" x-data="{ sidebarOpen: false, bellOpen: false }">
+<body class="bg-gray-50 font-sans text-gray-700 antialiased" x-data="{ sidebarOpen: false, bellOpen: false }" @keydown.escape.window="sidebarOpen = false; bellOpen = false">
+    @php
+        $groups = [
+            'Expo' => [
+                ['admin.dashboard', 'Dashboard', 'grid', ['admin.dashboard']],
+                ['admin.schools.index', 'Schools', 'school', ['admin.schools.*']],
+                ['admin.teachers.index', 'Teachers', 'users', ['admin.teachers.*']],
+                ['admin.applications.index', 'Applications', 'file', ['admin.applications.*']],
+            ],
+            'Insight' => [
+                ['admin.teacher-activity.index', 'Teacher Activity', 'chart', ['admin.teacher-activity.*']],
+                ['admin.activity.index', 'Activity Log', 'clock', ['admin.activity.*']],
+            ],
+            'Website' => [
+                ['admin.homepage.edit', 'Homepage Content', 'home', ['admin.homepage.*']],
+                ['admin.booth-settings.edit', 'Booth Settings', 'booth', ['admin.booth-settings.*']],
+                ['admin.settings.edit', 'General Settings', 'settings', ['admin.settings.*']],
+            ],
+        ];
+        $adminUnread = $adminUnreadCount ?? 0;
+    @endphp
 
-    <div class="flex min-h-screen">
-        <aside class="fixed inset-y-0 left-0 z-30 w-64 -translate-x-full overflow-y-auto bg-gray-900 text-gray-200 transition-transform lg:translate-x-0"
+    <div class="min-h-screen lg:ps-64">
+        <div x-show="sidebarOpen" x-cloak x-transition.opacity @click="sidebarOpen = false" class="fixed inset-0 z-30 bg-navy-950/60 lg:hidden"></div>
+
+        <aside class="fixed inset-y-0 start-0 z-40 flex w-64 -translate-x-full flex-col overflow-y-auto bg-navy-900 transition-transform duration-200 scrollbar-thin lg:translate-x-0"
                :class="{ '!translate-x-0': sidebarOpen }">
-            <div class="flex min-h-16 items-center gap-2 px-6 py-3">
-                @php
-                    $adminLogoPath = \App\Models\SiteSetting::get('expo_logo_path');
-                    $adminSiteName = \App\Models\SiteSetting::get('site_name', 'Virtual School Expo');
-                    $navLogoHeight = \App\Models\SiteSetting::get('nav_logo_height', 48);
-                    $showSiteName = \App\Models\SiteSetting::get('show_site_name_in_nav', true);
-                @endphp
-                <a href="{{ route('home') }}" class="flex items-center gap-2 font-semibold text-white">
-                    @if ($adminLogoPath)
-                        <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($adminLogoPath) }}" alt="Logo" style="height: {{ $navLogoHeight }}px;" class="w-auto rounded-lg object-contain">
-                    @else
-                        <span class="flex items-center justify-center rounded-lg bg-indigo-500 font-bold text-white" style="height: {{ $navLogoHeight }}px; width: {{ $navLogoHeight }}px; font-size: {{ max(10, $navLogoHeight * 0.35) }}px;">VE</span>
-                    @endif
-                    @if ($showSiteName)
-                        <span>{{ $adminSiteName }}</span>
-                    @endif
-                </a>
-            </div>
-            <nav class="mt-4 space-y-1 px-3 text-sm">
-                @php
-                    $links = [
-                        ['route' => 'admin.dashboard', 'label' => 'Dashboard'],
-                        ['route' => 'admin.schools.index', 'label' => 'Schools'],
-                        ['route' => 'admin.teachers.index', 'label' => 'Teachers'],
-                        ['route' => 'admin.teacher-activity.index', 'label' => 'Teacher Activity'],
-                        ['route' => 'admin.applications.index', 'label' => 'Applications'],
-                        ['route' => 'admin.homepage.edit', 'label' => 'Homepage Content'],
-                        ['route' => 'admin.booth-settings.edit', 'label' => 'Booth Settings'],
-                        ['route' => 'admin.activity.index', 'label' => 'Activity Log'],
-                    ];
-                @endphp
-                @foreach ($links as $link)
-                    <a href="{{ route($link['route']) }}"
-                       class="block rounded-lg px-3 py-2 transition {{ request()->routeIs($link['route']) ? 'bg-indigo-600 text-white' : 'text-gray-300 hover:bg-gray-800 hover:text-white' }}">
-                        {{ $link['label'] }}
-                    </a>
+            <a href="{{ route('home') }}" class="flex min-h-[4.5rem] items-center border-b border-e border-gray-200 bg-white px-5 py-2" title="View the public site">
+                <x-brand />
+            </a>
+
+            <nav class="flex-1 space-y-7 px-3 py-6" aria-label="Admin">
+                @foreach ($groups as $heading => $links)
+                    <div>
+                        <p class="px-3 text-xs font-semibold text-navy-300">{{ $heading }}</p>
+                        <div class="mt-2 space-y-0.5">
+                            @foreach ($links as [$route, $label, $icon, $patterns])
+                                @php $isActive = request()->routeIs(...$patterns); @endphp
+                                <a href="{{ route($route) }}" @if ($isActive) aria-current="page" @endif
+                                   class="flex min-h-[2.75rem] items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors {{ $isActive ? 'bg-white/10 text-white' : 'text-navy-200 hover:bg-white/5 hover:text-white' }}">
+                                    <x-icon :name="$icon" class="h-5 w-5 {{ $isActive ? 'text-gold-300' : 'text-navy-300' }}" />
+                                    {{ $label }}
+                                </a>
+                            @endforeach
+                        </div>
+                    </div>
                 @endforeach
             </nav>
-            <div class="absolute bottom-0 w-full p-3">
+
+            <div class="space-y-0.5 border-t border-white/10 p-3">
+                <a href="{{ route('home') }}" class="flex min-h-[2.75rem] items-center gap-3 rounded-lg px-3 text-sm font-medium text-navy-200 transition-colors hover:bg-white/5 hover:text-white">
+                    <x-icon name="external" class="h-5 w-5 text-navy-300" /> View site
+                </a>
                 <form method="POST" action="{{ route('admin.logout') }}">
                     @csrf
-                    <button class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-300 hover:bg-gray-800 hover:text-white">Log Out</button>
+                    <button class="flex min-h-[2.75rem] w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-navy-200 transition-colors hover:bg-white/5 hover:text-white">
+                        <x-icon name="logout" class="h-5 w-5 text-navy-300" /> Log out
+                    </button>
                 </form>
             </div>
         </aside>
 
-        <div class="flex-1 lg:ml-64">
-            <header class="flex h-16 items-center justify-between border-b border-gray-200 bg-white px-4 sm:px-6">
-                <button class="lg:hidden" @click="sidebarOpen = !sidebarOpen" aria-label="Toggle menu">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-                    </svg>
+        <header class="sticky top-0 z-20 flex min-h-[4.5rem] items-center gap-3 border-b border-gray-200 bg-white px-4 sm:px-6 lg:px-8">
+            <button class="-ms-2 flex h-11 w-11 items-center justify-center rounded-lg text-navy-900 hover:bg-gray-100 lg:hidden" @click="sidebarOpen = true" aria-label="Open menu">
+                <x-icon name="menu" class="h-6 w-6" />
+            </button>
+
+            <h1 class="min-w-0 flex-1 truncate text-xl font-semibold text-navy-900">{{ $title ?? 'Dashboard' }}</h1>
+
+            <div class="relative" @click.outside="bellOpen = false">
+                <button @click="bellOpen = !bellOpen" :aria-expanded="bellOpen" class="relative flex h-11 w-11 items-center justify-center rounded-lg text-navy-900 hover:bg-gray-100"
+                        aria-label="Notifications{{ $adminUnread ? ', '.$adminUnread.' unread' : '' }}">
+                    <x-icon name="bell" class="h-6 w-6" />
+                    @if ($adminUnread)
+                        <span class="absolute end-0.5 top-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-red-700 px-1 text-xs font-semibold tabular-nums text-white ring-2 ring-white">{{ $adminUnread > 99 ? '99+' : $adminUnread }}</span>
+                    @endif
                 </button>
-                <h1 class="text-lg font-semibold text-gray-900">{{ $title ?? 'Dashboard' }}</h1>
 
-                <div class="relative" @click.outside="bellOpen = false">
-                    <button @click="bellOpen = !bellOpen" class="relative rounded-full p-2 text-gray-500 hover:bg-gray-100" aria-label="Notifications">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-                        </svg>
-                        <span id="notif-badge" class="absolute -right-0.5 -top-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-xs font-semibold text-white {{ $adminUnreadCount ?? 0 ? '' : 'hidden' }}">
-                            {{ $adminUnreadCount ?? 0 }}
-                        </span>
-                    </button>
-
-                    <div x-show="bellOpen" x-cloak class="absolute right-0 z-40 mt-2 w-80 rounded-xl border border-gray-200 bg-white shadow-xl">
-                        <div class="flex items-center justify-between border-b border-gray-100 px-4 py-3">
-                            <span class="text-sm font-semibold text-gray-900">Notifications</span>
-                            <form method="POST" action="{{ route('admin.notifications.read-all') }}">
-                                @csrf
-                                <button class="text-xs font-medium text-indigo-600 hover:underline">Mark all read</button>
-                            </form>
-                        </div>
-                        <div id="notif-list" class="max-h-96 overflow-y-auto scrollbar-thin">
-                            @forelse ($adminRecentNotifications ?? [] as $notification)
-                                <a href="{{ route('admin.notifications.read', $notification->id) }}"
-                                   class="block border-b border-gray-50 px-4 py-3 text-sm hover:bg-gray-50 {{ $notification->read_at ? 'opacity-60' : '' }}">
-                                    <p class="text-gray-800">{{ $notification->data['description'] ?? 'Notification' }}</p>
-                                    <p class="mt-1 text-xs text-gray-400">{{ $notification->created_at->diffForHumans() }}</p>
-                                </a>
-                            @empty
-                                <p class="px-4 py-6 text-center text-sm text-gray-400">No notifications yet.</p>
-                            @endforelse
-                        </div>
+                <div x-show="bellOpen" x-cloak x-transition.origin.top.right class="absolute end-0 z-40 mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lift">
+                    <div class="flex items-center justify-between border-b border-gray-100 px-4 py-3">
+                        <span class="text-sm font-semibold text-navy-900">Notifications</span>
+                        <form method="POST" action="{{ route('admin.notifications.read-all') }}">
+                            @csrf
+                            <button class="link text-sm">Mark all read</button>
+                        </form>
                     </div>
+                    <div class="max-h-96 overflow-y-auto scrollbar-thin">
+                        @forelse ($adminRecentNotifications ?? [] as $notification)
+                            <a href="{{ route('admin.notifications.read', $notification->id) }}" class="flex gap-3 border-b border-gray-100 px-4 py-3 text-sm last:border-0 hover:bg-gray-50">
+                                <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full {{ $notification->read_at ? 'bg-gray-200' : 'bg-brand-500' }}"></span>
+                                <span class="min-w-0">
+                                    <span class="block break-words {{ $notification->read_at ? 'text-gray-600' : 'font-medium text-navy-900' }}">{{ $notification->data['description'] ?? 'Notification' }}</span>
+                                    <span class="mt-0.5 block text-gray-500">{{ $notification->created_at->diffForHumans() }}</span>
+                                </span>
+                            </a>
+                        @empty
+                            <p class="empty">No notifications yet.</p>
+                        @endforelse
+                    </div>
+                    <a href="{{ route('admin.notifications.index') }}" class="link block border-t border-gray-100 px-4 py-3 text-center text-sm">View all notifications</a>
                 </div>
-            </header>
+            </div>
 
-            <main class="p-4 sm:p-6 lg:p-8">
-                @if (session('status'))
-                    <div class="mb-6 rounded-lg bg-green-50 px-4 py-3 text-sm text-green-800">{{ session('status') }}</div>
-                @endif
-                @if ($errors->any())
-                    <div class="mb-6 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800">
-                        <ul class="list-inside list-disc space-y-1">
-                            @foreach ($errors->all() as $error)
-                                <li>{{ $error }}</li>
-                            @endforeach
-                        </ul>
-                    </div>
-                @endif
+            <a href="{{ route('profile.edit') }}" class="flex h-11 items-center gap-2.5 rounded-lg px-2 text-sm font-semibold text-navy-900 hover:bg-gray-100" title="Your account">
+                <span class="flex h-8 w-8 items-center justify-center rounded-full bg-navy-900 text-white"><x-icon name="user" class="h-4 w-4" /></span>
+                <span class="hidden max-w-[10rem] truncate sm:block">{{ auth()->user()?->name }}</span>
+            </a>
+        </header>
 
-                {{ $slot }}
-            </main>
-        </div>
+        <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+            @if (\App\Support\Maintenance::isOn())
+                <p class="mb-6 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">
+                    <x-icon name="alert" class="h-5 w-5 text-amber-700" />
+                    Maintenance mode is on. Teachers and visitors see the maintenance page{{ ($back = \App\Support\Maintenance::endsAt()) ? ' until '.\App\Support\LocalTime::current()->local($back)->format('j F, H:i') : '' }}.
+                    <a href="{{ route('admin.settings.edit') }}#maintenance" class="link">Change</a>
+                </p>
+            @endif
+            @include('partials.flash')
+
+            {{ $slot }}
+        </main>
     </div>
-
-    <div id="toast-container" class="fixed bottom-6 right-6 z-50 flex flex-col gap-3"></div>
-
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            if (! window.Echo) return;
-
-            window.Echo.private('admin-notifications').listen('.admin.notification', (e) => {
-                const badge = document.getElementById('notif-badge');
-                badge.textContent = (parseInt(badge.textContent || '0', 10) + 1).toString();
-                badge.classList.remove('hidden');
-
-                const list = document.getElementById('notif-list');
-                const item = document.createElement('a');
-                item.href = e.url || '{{ route('admin.dashboard') }}';
-                item.className = 'block border-b border-gray-50 px-4 py-3 text-sm hover:bg-gray-50';
-                item.innerHTML = `<p class="text-gray-800">${e.description}</p><p class="mt-1 text-xs text-gray-400">just now</p>`;
-                list.prepend(item);
-
-                const toast = document.createElement('div');
-                toast.className = 'animate-fade-in w-80 rounded-xl border border-gray-200 bg-white p-4 shadow-2xl';
-                toast.innerHTML = `<p class="text-sm font-semibold text-gray-900">New Activity</p><p class="mt-1 text-sm text-gray-600">${e.description}</p>`;
-                document.getElementById('toast-container').appendChild(toast);
-                setTimeout(() => toast.remove(), 6000);
-            });
-        });
-    </script>
+    <x-dev-sign-in />
 </body>
 </html>

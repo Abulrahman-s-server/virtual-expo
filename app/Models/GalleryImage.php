@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\WebImage;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -20,6 +21,11 @@ class GalleryImage extends Model
 
     public function url(): string
     {
-        return \Storage::disk('public')->url($this->path);
+        return WebImage::url($this->path);
+    }
+
+    public function thumbUrl(): string
+    {
+        return WebImage::thumbUrl($this->path);
     }
 }

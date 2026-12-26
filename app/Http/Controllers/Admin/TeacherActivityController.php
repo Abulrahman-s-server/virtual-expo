@@ -34,7 +34,13 @@ class TeacherActivityController extends Controller
         $clock = LocalTime::current();
         $range = $this->resolveRange($request, $clock);
 
-        $signature = substr(md5($range['key'].$range['start']->timestamp.'-'.$range['end']->timestamp), 0, 12);
+        // Rolling ranges end "now", so keying them on exact timestamps would
+        // give every request its own entry and the cache would never be hit.
+        $window = $range['key'] === 'custom'
+            ? $range['start']->timestamp.'-'.$range['end']->timestamp
+            : $clock->now()->toDateString();
+
+        $signature = substr(md5(implode('|', [$range['key'], $clock->timezone, $window])), 0, 12);
 
         $data = [
             'clock' => $clock,
@@ -288,38 +294,39 @@ class TeacherActivityController extends Controller
             ->pluck('total', 'bucket');
 
         $out = [];
-        $cursor = $this->floorToBucket($start, $bucketMinutes);
-        $guard = 0;
 
-        while ($cursor->lessThan($end) && $guard++ < 400) {
-            $index = (int) floor(($cursor->getTimestamp() + $offset) / $size);
+        foreach ($this->bucketIndexes($start, $end, $offset, $size) as $index) {
+            $opensAt = Carbon::createFromTimestamp($index * $size - $offset, $clock->timezone);
+
+            // Multi-day buckets sit on a fixed grid, so the first can open days
+            // before the range does. Label it from where the data starts.
+            if ($bucketMinutes > 1440 && $opensAt->lessThan($start)) {
+                $opensAt = $start;
+            }
 
             $out[] = [
-                'label' => $this->bucketLabel($cursor, $bucketMinutes),
+                'label' => $this->bucketLabel($opensAt, $bucketMinutes),
                 'logins' => (int) ($rows[$index] ?? 0),
             ];
-
-            $cursor = $cursor->copy()->addMinutes($bucketMinutes);
         }
 
         return $out;
     }
 
-    private function floorToBucket(Carbon $moment, int $bucketMinutes): Carbon
+    /**
+     * Every bucket the window touches, on the same grid the SQL groups by.
+     * Stepping from the window's own start instead would drift off that grid
+     * for multi-day buckets and drop the most recent one from the chart.
+     *
+     * @return int[]
+     */
+    private function bucketIndexes(Carbon $start, Carbon $end, int $offset, int $size): array
     {
-        $copy = $moment->copy()->seconds(0);
+        $last = intdiv($end->getTimestamp() + $offset, $size);
+        $first = intdiv($start->getTimestamp() + $offset, $size);
 
-        if ($bucketMinutes >= 1440) {
-            return $copy->startOfDay();
-        }
-
-        if ($bucketMinutes >= 60) {
-            $hoursPerBucket = max(1, intdiv($bucketMinutes, 60));
-
-            return $copy->minutes(0)->hours(intdiv($copy->hour, $hoursPerBucket) * $hoursPerBucket);
-        }
-
-        return $copy->minutes(intdiv($copy->minute, $bucketMinutes) * $bucketMinutes);
+        // Dates are typed by hand, so a mistyped year must not chart centuries.
+        return range(max($first, $last - 399), $last);
     }
 
     private function bucketLabel(Carbon $at, int $bucketMinutes): string

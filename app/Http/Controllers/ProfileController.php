@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class ProfileController extends Controller
@@ -16,6 +18,11 @@ class ProfileController extends Controller
      */
     public function edit(Request $request): View
     {
+        // Only teachers have a translated area around this page.
+        if (! $request->user()->isTeacher()) {
+            app()->setLocale('en');
+        }
+
         return view('profile.edit', [
             'user' => $request->user(),
         ]);
@@ -48,9 +55,20 @@ class ProfileController extends Controller
 
         $user = $request->user();
 
+        // With no admin left, nobody could manage the expo from the site.
+        if ($user->isAdmin() && User::where('role', 'admin')->count() <= 1) {
+            throw ValidationException::withMessages([
+                'password' => __('You are the only administrator, so this account cannot be deleted.'),
+            ])->errorBag('userDeletion');
+        }
+
         Auth::logout();
 
-        $user->delete();
+        if ($user->school) {
+            $user->school->deleteWithFiles();
+        } else {
+            $user->delete();
+        }
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

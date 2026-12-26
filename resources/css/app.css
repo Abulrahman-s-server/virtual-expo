@@ -4,7 +4,161 @@
 
 @layer base {
     html {
+        color-scheme: light;
         scroll-behavior: smooth;
+        scroll-padding-top: 6rem;
+    }
+
+    :focus-visible {
+        outline: 2px solid theme('colors.brand.500');
+        outline-offset: 2px;
+    }
+
+    [dir='rtl'] .font-display {
+        font-weight: 600;
+        letter-spacing: 0;
+        line-height: 1.35;
+    }
+
+    input[type='range'] {
+        accent-color: theme('colors.brand.600');
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        html {
+            scroll-behavior: auto;
+        }
+
+        *,
+        ::before,
+        ::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+        }
+    }
+}
+
+@layer components {
+    /* Buttons */
+    .btn {
+        @apply inline-flex min-h-[2.75rem] items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60;
+    }
+
+    .btn-sm {
+        @apply min-h-[2.25rem] px-3.5 py-1.5;
+    }
+
+    .btn-lg {
+        @apply min-h-[3.5rem] rounded-xl px-7 text-lg;
+    }
+
+    .btn-primary {
+        @apply bg-brand-600 text-white hover:bg-brand-700;
+    }
+
+    .btn-navy {
+        @apply bg-navy-900 text-white hover:bg-navy-800;
+    }
+
+    .btn-secondary {
+        @apply border border-gray-300 bg-white text-navy-900 hover:border-gray-400 hover:bg-gray-50;
+    }
+
+    .btn-danger {
+        @apply bg-red-700 text-white hover:bg-red-800;
+    }
+
+    .btn-danger-quiet {
+        @apply border border-red-200 bg-white text-red-700 hover:bg-red-50;
+    }
+
+    .btn-warning-quiet {
+        @apply border border-amber-300 bg-white text-amber-800 hover:bg-amber-50;
+    }
+
+    .link {
+        @apply font-semibold text-brand-700 underline-offset-4 hover:underline;
+    }
+
+    /* Forms */
+    .field {
+        @apply block rounded-lg border-gray-300 bg-white text-base text-gray-900 placeholder:text-gray-400 focus:border-brand-500 focus:ring-brand-500 sm:text-sm;
+    }
+
+    .field-file {
+        @apply block rounded-lg border border-dashed border-gray-300 bg-gray-50 p-2 text-sm text-gray-600 file:me-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-navy-900 file:px-3.5 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-navy-800;
+    }
+
+    .field-label {
+        @apply block text-sm font-semibold text-navy-900;
+    }
+
+    .hint {
+        @apply text-sm text-gray-500;
+    }
+
+    /* Surfaces */
+    .card {
+        @apply relative rounded-xl border border-gray-200/80 bg-white shadow-card;
+    }
+
+    .card-title {
+        @apply flex items-center gap-2.5 text-base font-semibold text-navy-900;
+    }
+
+    .card-title > svg {
+        @apply h-5 w-5 shrink-0 text-brand-600;
+    }
+
+    .badge {
+        @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold;
+    }
+
+    .badge::before {
+        content: '';
+        @apply h-1.5 w-1.5 rounded-full bg-current;
+    }
+
+    .badge-good {
+        @apply bg-emerald-50 text-emerald-800;
+    }
+
+    .badge-warn {
+        @apply bg-amber-50 text-amber-800;
+    }
+
+    .badge-bad {
+        @apply bg-red-50 text-red-700;
+    }
+
+    .badge-neutral {
+        @apply bg-gray-100 text-gray-700;
+    }
+
+    /* Tables */
+    .data-table {
+        @apply min-w-full text-sm;
+    }
+
+    .data-table thead {
+        @apply border-b border-gray-200 bg-gray-50 text-start text-xs font-semibold text-gray-600;
+    }
+
+    .data-table th {
+        @apply whitespace-nowrap px-5 py-3 text-start font-semibold;
+    }
+
+    .data-table td {
+        @apply px-5 py-4 align-middle text-gray-600;
+    }
+
+    .data-table tbody tr {
+        @apply border-b border-gray-100 transition-colors last:border-0 hover:bg-gray-50/70;
+    }
+
+    .empty {
+        @apply px-6 py-12 text-center text-sm text-gray-500;
     }
 }
 
@@ -12,53 +166,34 @@
     display: none !important;
 }
 
-.font-display {
-    font-family: 'Fraunces', ui-serif, Georgia, serif;
-}
-
-[dir='rtl'] body,
-[dir='rtl'] .font-sans,
-[dir='rtl'] .font-display {
-    font-family: 'Cairo', ui-sans-serif, system-ui, sans-serif;
-}
-
-.hero-gradient {
-    position: relative;
-}
-
-.hero-gradient::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: 0;
+/* Expo hall ------------------------------------------------------------- */
+.hero-overlay {
     opacity: var(--hero-overlay-opacity, 0.7);
-    background:
-        radial-gradient(circle at 15% 20%, rgba(99, 102, 241, 0.25), transparent 45%),
-        radial-gradient(circle at 85% 15%, rgba(236, 72, 153, 0.18), transparent 45%),
-        radial-gradient(circle at 50% 100%, rgba(37, 99, 235, 0.25), transparent 55%),
-        linear-gradient(135deg, #0b1120 0%, #111827 55%, #1e1b4b 100%);
+    background: linear-gradient(100deg, #0b1730 0%, rgb(11 23 48 / 0.92) 38%, rgb(11 23 48 / 0.45) 100%);
 }
 
-.site-fixed-bg {
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
-    background-attachment: fixed;
+[dir='rtl'] .hero-overlay {
+    background: linear-gradient(-100deg, #0b1730 0%, rgb(11 23 48 / 0.92) 38%, rgb(11 23 48 / 0.45) 100%);
+}
+
+.hall {
+    overflow-x: clip;
+    background:
+        radial-gradient(60rem 30rem at 50% 0, rgb(72 103 149 / 0.45), transparent 70%),
+        linear-gradient(#12203c, #0b1730);
 }
 
 .booth-grid {
     display: grid;
-    grid-template-columns: repeat(var(--booth-cols, 2), var(--booth-col-width, 26.75rem));
-    gap: var(--booth-gap, 2.5rem);
-    width: fit-content;
-    max-width: 100%;
+    grid-template-columns: repeat(var(--booth-cols, 2), minmax(0, var(--booth-col-width, 26.75rem)));
+    gap: calc(var(--booth-gap, 2.5rem) + 1rem) var(--booth-gap, 2.5rem);
+    justify-content: center;
 }
 
-@media (max-width: 639px) {
+@media (max-width: 767px) {
     .booth-grid {
-        grid-template-columns: minmax(0, 1fr);
-        width: 100%;
-        max-width: 26.75rem;
+        grid-template-columns: repeat(min(2, var(--booth-cols, 2)), minmax(0, 1fr));
+        gap: 2.25rem 1rem;
     }
 }
 
@@ -66,12 +201,23 @@
     position: relative;
     width: 100%;
     aspect-ratio: 1089 / 1444;
-    background: none;
-    transition: transform 0.25s ease;
 }
 
-.booth-frame:hover {
-    transform: translateY(-6px);
+.booth-stand {
+    transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* The pool of light each booth stands in. */
+.booth-stand::before {
+    content: '';
+    position: absolute;
+    inset: 78% -12% -8%;
+    background: radial-gradient(closest-side, rgb(236 209 147 / 0.38), transparent);
+}
+
+.booth-card-trigger:hover .booth-stand,
+.booth-card-trigger:focus-visible .booth-stand {
+    transform: translateY(-8px);
 }
 
 .booth-template-img,
@@ -89,7 +235,6 @@
     transform: translate(-50%, -50%);
     object-fit: contain;
     pointer-events: none;
-    filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.25));
 }
 
 .booth-logo-placeholder {
@@ -98,10 +243,9 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(255, 255, 255, 0.92);
-    border-radius: 0.5rem;
-    font-weight: 700;
-    color: #1f2937;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: theme('colors.navy.900');
 }
 
 .booth-name-svg {
@@ -116,183 +260,146 @@
     font-family: inherit;
 }
 
-.animate-fade-in {
-    animation: fadeIn 0.2s ease-out;
+/* Booth popup ----------------------------------------------------------- */
+.booth-modal:not(.hidden) .modal-panel {
+    animation: rise 0.28s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
+/* Walking to the next booth slides it in from that side. */
+.booth-modal[data-from='next'] .modal-panel { animation-name: walk-next; }
+.booth-modal[data-from='prev'] .modal-panel { animation-name: walk-prev; }
+[dir='rtl'] .booth-modal[data-from='next'] .modal-panel { animation-name: walk-prev; }
+[dir='rtl'] .booth-modal[data-from='prev'] .modal-panel { animation-name: walk-next; }
+
+@keyframes walk-next {
+    from { opacity: 0; transform: translateX(56px); }
+    to { opacity: 1; transform: none; }
+}
+
+@keyframes walk-prev {
+    from { opacity: 0; transform: translateX(-56px); }
+    to { opacity: 1; transform: none; }
+}
+
+.sent-mark { animation: sent 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+
+@keyframes sent {
+    from { opacity: 0; transform: scale(0.6); }
+    to { opacity: 1; transform: none; }
+}
+
+/* Entrance (sign-in) ------------------------------------------------------ */
+.entrance main { overflow-x: clip; }
+
+.entrance-shade {
+    background:
+        radial-gradient(70rem 40rem at 50% 62%, rgb(11 23 48 / 0.3), transparent 75%),
+        linear-gradient(rgb(11 23 48 / 0.84), rgb(11 23 48 / 0.42) 45%, rgb(11 23 48 / 0.78));
+}
+
+/* The way in as a warm strip of light under the form's heading. */
+.entrance-head {
+    border-bottom: 2px solid theme('colors.gold.400');
+    background: radial-gradient(60% 120% at 18% 40%, rgb(82 116 168 / 0.6), transparent), linear-gradient(#1b2c4c, #0b1730);
+}
+
+.entrance-card { animation: settle 0.6s 0.1s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+.entrance-hall {
+    animation: arrive 2.2s cubic-bezier(0.16, 0.8, 0.24, 1) both;
+    transition: scale 1s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.entrance[data-step='form'] .entrance-hall { scale: 1.22; }
+
+@keyframes arrive {
+    from { transform: scale(1.18); }
+    to { transform: none; }
+}
+
+/* Navy panels with a lit gold edge, like the booths behind them. */
+.entrance-door {
+    border: 1.5px solid transparent;
+    background:
+        radial-gradient(75% 45% at 50% 30%, rgb(82 116 168 / 0.55), transparent) padding-box,
+        linear-gradient(#1b2c4c, #0b1730) padding-box,
+        linear-gradient(160deg, #fbe9bd, #a67c31 35%, #dcb768 70%, #fbe9bd) border-box;
+    box-shadow: 0 0 34px -8px rgb(236 209 147 / 0.45), theme('boxShadow.lift');
+    animation: settle 0.7s 0.15s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    transition: translate 0.3s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.3s;
+}
+
+.entrance-door + .entrance-door { animation-delay: 0.27s; }
+
+.entrance-door:hover,
+.entrance-door:focus-visible {
+    translate: 0 -6px;
+    box-shadow: 0 0 60px -6px rgb(236 209 147 / 0.75), theme('boxShadow.lift');
+}
+
+/* Moves without fading, so the way in is never invisible on a slow computer. */
+@keyframes settle {
+    from { transform: translateY(16px); }
+    to { transform: none; }
+}
+
+@keyframes rise {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: none; }
+}
+
+/* Hidden fields sit first in most forms; without this they push the first visible row down. */
+form[class*='space-y-'] > input[type='hidden'] + :not(input[type='hidden']) {
+    margin-top: 0 !important;
+}
+
+.cv-dropzone.is-ready {
+    border-color: theme('colors.emerald.500');
+    background: theme('colors.emerald.50');
+}
+
+.cv-dropzone:focus-within {
+    outline: 2px solid theme('colors.brand.500');
+    outline-offset: 2px;
+}
+
+.scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(100 116 139 / 0.5) transparent;
+}
+
+/* Maintenance countdown */
 .countdown-pulse {
-    animation: countdownPulse 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    animation: countdownPulse 0.4s ease-out;
 }
 
 @keyframes countdownPulse {
-    0% {
-        transform: scale(1.22);
-        box-shadow: 0 0 0 0 rgba(129, 140, 248, 0.6);
-        color: #a5b4fc;
-    }
-    60% {
-        box-shadow: 0 0 24px 4px rgba(129, 140, 248, 0.35);
-    }
-    100% {
-        transform: scale(1);
-        box-shadow: 0 0 0 0 rgba(129, 140, 248, 0);
-        color: #ffffff;
-    }
+    from { color: theme('colors.gold.300'); }
+    to { color: #fff; }
 }
 
-@keyframes fadeIn {
-    from { opacity: 0; transform: translateY(8px); }
-    to { opacity: 1; transform: translateY(0); }
+/* School home: the booth takes whatever height the stage has. */
+@media (min-width: 768px) {
+    .school-stage { container-type: size; }
 }
 
-.scrollbar-thin::-webkit-scrollbar {
-    width: 6px;
+.school-booth {
+    width: min((100cqh - 3rem) * 0.754, 36cqw);
 }
 
-.scrollbar-thin::-webkit-scrollbar-thumb {
-    background: rgba(100, 100, 100, 0.4);
-    border-radius: 3px;
+/* Phones: floating buttons sit above the school's bottom menu. */
+.save-bar { bottom: 1rem; }
+
+@media (max-width: 639px) {
+    .has-tab-bar .wa-fab { bottom: calc(5.25rem + env(safe-area-inset-bottom)); }
+    .has-tab-bar .dev-sign-in { bottom: calc(10rem + env(safe-area-inset-bottom)); }
+    .has-tab-bar .save-bar { bottom: calc(4.75rem + env(safe-area-inset-bottom)); margin-inline-end: 4.25rem; }
 }
 
-/* Force the guest/login layout to always render dark, regardless of the
-   visitor's browser/OS color-scheme preference (the shared Breeze form
-   components below only carry `dark:` variants, so without this override
-   they'd fall back to their light styling on light-preference browsers). */
-.guest-dark .text-gray-600,
-.guest-dark .text-gray-700,
-.guest-dark .text-gray-900 {
-    color: #d1d5db !important;
-}
-
-.guest-dark .hover\:text-gray-900:hover,
-.guest-dark .hover\:text-gray-100:hover {
-    color: #ffffff !important;
-}
-
-.guest-dark input[type="text"],
-.guest-dark input[type="email"],
-.guest-dark input[type="password"],
-.guest-dark input[type="url"],
-.guest-dark textarea,
-.guest-dark select {
-    background-color: #111827 !important;
-    color: #e5e7eb !important;
-    border-color: #374151 !important;
-}
-
-.guest-dark select option {
-    background-color: #111827;
-    color: #e5e7eb;
-}
-
-.guest-dark input[type="checkbox"] {
-    background-color: #111827 !important;
-    border-color: #374151 !important;
-}
-
-/* Chrome/Safari paint autofilled fields with their own light background via
-   an internal UA layer that plain background-color can't override — the
-   box-shadow inset trick is the standard workaround. */
-.guest-dark input:-webkit-autofill,
-.guest-dark input:-webkit-autofill:hover,
-.guest-dark input:-webkit-autofill:focus {
-    -webkit-box-shadow: 0 0 0px 1000px #111827 inset !important;
-    -webkit-text-fill-color: #e5e7eb !important;
-    caret-color: #e5e7eb;
-}
-
-.guest-dark .text-red-600 {
-    color: #f87171 !important;
-}
-
-.guest-dark .text-green-600 {
-    color: #4ade80 !important;
-}
-
-.guest-dark button[type="submit"] {
-    background-color: #e5e7eb !important;
-    color: #1f2937 !important;
-}
-
-.guest-dark button[type="submit"]:hover {
-    background-color: #ffffff !important;
-}
-
-.modal-panel {
-    background-color: rgba(255, 255, 255, var(--modal-alpha, 0.9));
-}
-
-@media (prefers-color-scheme: dark) {
-    .modal-panel {
-        background-color: rgba(17, 24, 39, var(--modal-alpha, 0.9));
-    }
-}
-
-[data-theme="light"] .site-nav {
-    background-color: rgba(255, 255, 255, 0.7);
-    border-bottom-color: rgba(0, 0, 0, 0.08);
-}
-
-[data-theme="light"] .site-nav-title,
-[data-theme="light"] .site-nav-link {
-    color: #1f2937;
-}
-
-[data-theme="light"] .site-nav-link:hover {
-    color: #111827;
-}
-
-[data-theme="light"] .site-schools-panel {
-    background-color: rgba(255, 255, 255, 0.7);
-}
-
-[data-theme="light"] .site-schools-heading {
-    color: #111827;
-}
-
-[data-theme="light"] .site-gradient-text {
-    background-image: linear-gradient(to right, #4f46e5, #db2777);
-}
-
-[data-theme="light"] .site-schools-subtitle {
-    color: #4b5563;
-}
-
-[data-theme="light"] .site-schools-empty {
-    color: #6b7280;
-}
-
-/* Floating WhatsApp support button ------------------------------------- */
-.wa-fab {
-    background: #25d366;
-    box-shadow: 0 10px 25px -5px rgba(37, 211, 102, 0.45), 0 8px 10px -6px rgba(0, 0, 0, 0.2);
-}
-
-.wa-fab:hover {
-    background: #1fbe5b;
-}
-
-/* Attention ring — sits behind the button, never intercepts the pointer. */
-.wa-fab-ring {
-    position: absolute;
-    inset: 0;
-    border-radius: 9999px;
-    background: #25d366;
-    opacity: 0.65;
-    z-index: -1;
-    animation: waFabPulse 2.4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-    pointer-events: none;
-}
-
-@keyframes waFabPulse {
-    0%   { transform: scale(1);    opacity: 0.55; }
-    70%  { transform: scale(1.28); opacity: 0; }
-    100% { transform: scale(1.28); opacity: 0; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .wa-fab-ring { animation: none; opacity: 0; }
-    .wa-fab { transition: none; }
+/* Arriving from a "next step" button points at the field to fill in. */
+.has-tab-bar :target {
+    outline: 3px solid theme('colors.gold.400');
+    outline-offset: 4px;
 }
 
 @media print {

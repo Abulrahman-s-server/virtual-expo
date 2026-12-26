@@ -15,18 +15,9 @@ class DashboardController extends Controller
 
         return view('school.dashboard', [
             'school' => $school,
+            'boothSettings' => SiteSetting::boothSettings(),
             'applicationsCount' => $school->applications()->count(),
-            'boothSettings' => SiteSetting::getMany([
-                'booth_template_path',
-                'booth_logo_x',
-                'booth_logo_y',
-                'booth_logo_width',
-                'booth_logo_max_height',
-                'booth_name_curve',
-                'booth_name_x',
-                'booth_name_y',
-            ]),
-            'applications' => $school->applications()->latest()->paginate(15),
+            'applications' => $school->applications()->latest()->take(5)->get(),
         ]);
     }
 }

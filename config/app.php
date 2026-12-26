@@ -29,6 +29,13 @@ return [
     'env' => env('APP_ENV', 'production'),
 
     /*
+    | Shows buttons that sign out and open the teacher, school or admin login. Only
+    | ever works in the "local" environment, for a visitor on this same computer.
+    | Leave it out of the live site's .env. See App\Support\DevSignIn.
+    */
+    'dev_sign_in' => (bool) env('DEV_SIGN_IN', false),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Debug Mode
     |--------------------------------------------------------------------------

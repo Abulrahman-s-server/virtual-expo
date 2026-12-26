@@ -12,14 +12,25 @@ class SetLocale
 
     public function handle(Request $request, Closure $next): Response
     {
+        self::apply($request);
+
+        return $next($request);
+    }
+
+    public static function apply(Request $request): void
+    {
         $locale = $request->cookie('locale', config('app.locale'));
 
         if (! in_array($locale, self::SUPPORTED, true)) {
             $locale = config('app.locale');
         }
 
-        app()->setLocale($locale);
+        // The admin and school areas are written in English only, so their dates
+        // and messages stay in English whatever language the visitor chose.
+        if ($request->is('admin', 'admin/*', 'school', 'school/*')) {
+            $locale = 'en';
+        }
 
-        return $next($request);
+        app()->setLocale($locale);
     }
 }

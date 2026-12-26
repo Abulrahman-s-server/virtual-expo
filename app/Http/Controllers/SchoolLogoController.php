@@ -26,7 +26,7 @@ class SchoolLogoController extends Controller
         abort_if(! $school->logo_path || ! Storage::disk('public')->exists($school->logo_path), 404);
 
         $extension = pathinfo($school->logo_path, PATHINFO_EXTENSION) ?: 'png';
-        $filename = Str::slug($school->name ?: 'school').'-logo.'.$extension;
+        $filename = (Str::slug($school->name) ?: 'school').'-logo.'.$extension;
 
         return Storage::disk('public')->download($school->logo_path, $filename);
     }

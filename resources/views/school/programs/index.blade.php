@@ -1,53 +1,56 @@
 <x-school-layout title="Programs">
-    <div class="mb-6 rounded-xl bg-white p-6 shadow-sm ring-1 ring-gray-100">
-        <h2 class="text-base font-semibold text-gray-900">Add Program</h2>
-        <form method="POST" action="{{ route('school.programs.store') }}" class="mt-4 grid gap-4 sm:grid-cols-2">
+    <x-page-heading title="Your programs" subtitle="What does your school teach? Teachers see this list in your booth." />
+
+    <div class="max-w-3xl space-y-8">
+        <form method="POST" action="{{ route('school.programs.store') }}" class="card space-y-5 p-5 sm:p-8">
             @csrf
+            <h2 class="text-xl font-semibold text-navy-900">Add a program</h2>
             <div>
-                <label class="block text-sm font-medium text-gray-700">Title</label>
-                <input type="text" name="title" required class="mt-1 w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                <label for="program-title" class="field-label !text-base">Name</label>
+                <input id="program-title" type="text" name="title" required maxlength="255" placeholder="For example: IGCSE" class="field mt-2 h-12 w-full !text-base">
             </div>
             <div>
-                <label class="block text-sm font-medium text-gray-700">Short Description</label>
-                <input type="text" name="description" class="mt-1 w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                <label for="program-description" class="field-label !text-base">A few words about it <span class="font-normal text-gray-600">(optional)</span></label>
+                <textarea id="program-description" name="description" rows="2" maxlength="500" class="field mt-2 w-full !text-base"></textarea>
             </div>
-            <div class="sm:col-span-2">
-                <button class="rounded-full bg-indigo-600 px-5 py-2 text-sm font-semibold text-white shadow hover:bg-indigo-500">Add Program</button>
-            </div>
+            <button class="btn btn-primary btn-lg w-full sm:w-auto"><x-icon name="plus" />Add program</button>
         </form>
-    </div>
 
-    <div class="space-y-4">
-        @forelse ($programs as $program)
-            <div class="rounded-xl bg-white p-5 shadow-sm ring-1 ring-gray-100" x-data="{ editing: false }">
-                <div x-show="!editing" class="flex items-start justify-between gap-4">
-                    <div>
-                        <p class="font-semibold text-gray-900">{{ $program->title }}</p>
-                        @if ($program->description)
-                            <p class="mt-1 text-sm text-gray-600">{{ $program->description }}</p>
-                        @endif
-                    </div>
-                    <div class="flex shrink-0 gap-2">
-                        <button @click="editing = true" class="text-sm font-medium text-indigo-600 hover:underline">Edit</button>
-                        <form method="POST" action="{{ route('school.programs.destroy', $program) }}" onsubmit="return confirm('Delete this program?')">
-                            @csrf @method('DELETE')
-                            <button class="text-sm font-medium text-red-600 hover:underline">Delete</button>
-                        </form>
-                    </div>
-                </div>
+        @if ($programs->isNotEmpty())
+            <section>
+                <h2 class="text-xl font-semibold text-navy-900">In your booth now</h2>
+                <ul class="card mt-4 divide-y divide-gray-100">
+                    @foreach ($programs as $program)
+                        <li class="p-5 sm:px-8" x-data="{ editing: false }">
+                            <div x-show="! editing" class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+                                <div class="min-w-0 flex-1 basis-60 break-words">
+                                    <p dir="auto" class="text-lg font-semibold text-navy-900">{{ $program->title }}</p>
+                                    @if ($program->description)
+                                        <p dir="auto" class="mt-0.5 text-gray-700">{{ $program->description }}</p>
+                                    @endif
+                                </div>
+                                <div class="flex shrink-0 gap-2">
+                                    <button type="button" @click="editing = true" class="btn btn-secondary" aria-label="Change {{ $program->title }}">Change</button>
+                                    <form method="POST" action="{{ route('school.programs.destroy', $program) }}" onsubmit="return confirm('Remove this program from your booth?')">
+                                        @csrf @method('DELETE')
+                                        <button class="btn btn-danger-quiet" aria-label="Remove {{ $program->title }}">Remove</button>
+                                    </form>
+                                </div>
+                            </div>
 
-                <form x-show="editing" method="POST" action="{{ route('school.programs.update', $program) }}" class="grid gap-3 sm:grid-cols-2">
-                    @csrf @method('PUT')
-                    <input type="text" name="title" value="{{ $program->title }}" required class="rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
-                    <input type="text" name="description" value="{{ $program->description }}" class="rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
-                    <div class="sm:col-span-2 flex gap-2">
-                        <button class="rounded-full bg-indigo-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-indigo-500">Save</button>
-                        <button type="button" @click="editing = false" class="rounded-full border border-gray-300 px-4 py-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">Cancel</button>
-                    </div>
-                </form>
-            </div>
-        @empty
-            <p class="text-sm text-gray-500">No programs added yet.</p>
-        @endforelse
+                            <form x-show="editing" x-cloak method="POST" action="{{ route('school.programs.update', $program) }}" class="space-y-3">
+                                @csrf @method('PUT')
+                                <input type="text" name="title" value="{{ $program->title }}" required maxlength="255" aria-label="Name" class="field h-12 w-full !text-base">
+                                <textarea name="description" rows="2" maxlength="500" aria-label="A few words about it" class="field w-full !text-base">{{ $program->description }}</textarea>
+                                <div class="flex gap-2">
+                                    <button class="btn btn-primary">Save</button>
+                                    <button type="button" @click="editing = false" class="btn btn-secondary">Cancel</button>
+                                </div>
+                            </form>
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
+        @endif
     </div>
 </x-school-layout>

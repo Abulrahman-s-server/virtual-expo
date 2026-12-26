@@ -10,7 +10,7 @@ class VideoUrl
             return null;
         }
 
-        if (preg_match('/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]+)/', $url, $m)) {
+        if (preg_match('/(?:youtube\.com\/watch\?(?:[^#]*&)?v=|youtu\.be\/|youtube\.com\/(?:embed|shorts|live)\/)([a-zA-Z0-9_-]+)/', $url, $m)) {
             return "https://www.youtube.com/embed/{$m[1]}";
         }
 

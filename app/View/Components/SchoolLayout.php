@@ -7,6 +7,11 @@ use Illuminate\View\View;
 
 class SchoolLayout extends Component
 {
+    public function __construct(
+        public ?string $title = null,
+        public bool $fit = false,
+    ) {}
+
     public function render(): View
     {
         return view('layouts.school');

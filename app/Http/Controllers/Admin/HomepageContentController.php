@@ -6,8 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\HomepageContentRequest;
 use App\Models\SiteSetting;
 use App\Services\ActivityLogger;
+use App\Support\WebImage;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class HomepageContentController extends Controller
@@ -38,9 +38,9 @@ class HomepageContentController extends Controller
         if ($request->hasFile('site_background')) {
             $existing = SiteSetting::get('site_background_path');
             if ($existing) {
-                Storage::disk('public')->delete($existing);
+                WebImage::delete($existing);
             }
-            $data['site_background_path'] = $request->file('site_background')->store('site', 'public');
+            $data['site_background_path'] = WebImage::store($request->file('site_background'), 'site');
         }
 
         SiteSetting::setMany($data);

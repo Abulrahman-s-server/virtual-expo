@@ -4,16 +4,21 @@ namespace App\Http\Controllers\School;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\School\UpdateBoothRequest;
+use App\Models\SiteSetting;
 use App\Services\ActivityLogger;
+use App\Support\WebImage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\View\View;
 
 class BoothController extends Controller
 {
-    public function edit(): RedirectResponse
+    public function edit(Request $request): View
     {
-        return redirect()->route('school.dashboard');
+        return view('school.booth', [
+            'school' => $request->user()->school,
+            'boothSettings' => SiteSetting::boothSettings(),
+        ]);
     }
 
     public function update(UpdateBoothRequest $request): RedirectResponse
@@ -23,9 +28,9 @@ class BoothController extends Controller
 
         if ($request->hasFile('logo')) {
             if ($school->logo_path) {
-                Storage::disk('public')->delete($school->logo_path);
+                WebImage::delete($school->logo_path);
             }
-            $data['logo_path'] = $request->file('logo')->store('logos', 'public');
+            $data['logo_path'] = WebImage::store($request->file('logo'), 'logos');
         }
 
         $school->update($data);
@@ -42,12 +47,16 @@ class BoothController extends Controller
             ActivityLogger::log('school.logo_changed', "{$school->name} changed their logo", $school);
         }
 
-        return redirect()->route('school.dashboard')->with('status', 'Booth updated successfully.');
+        return redirect()->route('school.dashboard')->with('status', 'Your booth is saved.');
     }
 
     public function publish(Request $request): RedirectResponse
     {
         $school = $request->user()->school;
+
+        if ($reason = $school->publishBlockedReason()) {
+            return redirect()->route('school.dashboard')->withErrors(['publish' => $reason]);
+        }
 
         $school->update([
             'is_published' => true,

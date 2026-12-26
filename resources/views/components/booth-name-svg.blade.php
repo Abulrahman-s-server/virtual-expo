@@ -18,7 +18,7 @@
 
 <svg viewBox="0 0 1089 1444" preserveAspectRatio="xMidYMid meet" class="booth-name-svg" data-booth-name-svg aria-hidden="true">
     <path id="{{ $pathId }}" d="{{ $d }}" fill="none" stroke="none" />
-    <text class="booth-name-text" font-size="42" font-weight="600" fill="#1f2937" text-anchor="middle">
+    <text class="booth-name-text" font-size="42" font-weight="600" fill="#12203c" text-anchor="middle">
         <textPath href="#{{ $pathId }}" startOffset="50%">{{ $name }}</textPath>
     </text>
 </svg>

@@ -15,7 +15,8 @@ class ApplyRequest extends FormRequest
     {
         return [
             'message' => ['nullable', 'string', 'max:2000'],
-            'cv' => ['required', 'file', 'mimes:pdf,doc,docx', 'max:5120'],
+            'use_last_cv' => ['nullable', 'boolean'],
+            'cv' => [$this->boolean('use_last_cv') ? 'nullable' : 'required', 'file', 'mimes:pdf,doc,docx', 'max:5120'],
         ];
     }
 }

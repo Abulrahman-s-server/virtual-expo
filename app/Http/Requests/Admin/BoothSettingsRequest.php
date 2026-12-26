@@ -24,7 +24,6 @@ class BoothSettingsRequest extends FormRequest
             'booth_name_y' => ['required', 'numeric', 'min:0', 'max:100'],
             'booth_grid_columns' => ['required', 'integer', 'min:1', 'max:4'],
             'booth_grid_gap' => ['required', 'numeric', 'min:0', 'max:20'],
-            'booth_modal_opacity' => ['required', 'integer', 'min:10', 'max:100'],
         ];
     }
 }

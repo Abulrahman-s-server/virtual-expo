@@ -42,15 +42,11 @@ class HomeController extends Controller
 
         return view('home', [
             'schools' => $schools,
+            'lastCv' => $teacher?->lastCv()?->cv_original_name,
             'existingApplications' => $existingApplications,
             'content' => $content,
-            'boothSettings' => SiteSetting::getMany([
-                'booth_template_path', 'booth_logo_x',
-                'booth_logo_y', 'booth_logo_width', 'booth_logo_max_height',
-                'booth_name_curve', 'booth_name_x', 'booth_name_y',
-            ]),
+            'boothSettings' => SiteSetting::boothSettings(),
             'boothGrid' => SiteSetting::getMany(['booth_grid_columns', 'booth_grid_gap']),
-            'boothModalOpacity' => SiteSetting::get('booth_modal_opacity', 90),
             'allowApplications' => SiteSetting::get('allow_applications', true),
         ]);
     }

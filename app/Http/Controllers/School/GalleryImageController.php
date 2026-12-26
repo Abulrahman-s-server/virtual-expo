@@ -5,9 +5,9 @@ namespace App\Http\Controllers\School;
 use App\Http\Controllers\Controller;
 use App\Models\GalleryImage;
 use App\Services\ActivityLogger;
+use App\Support\WebImage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class GalleryImageController extends Controller
@@ -30,7 +30,7 @@ class GalleryImageController extends Controller
 
         $school = $request->user()->school;
 
-        $path = $request->file('image')->store('gallery', 'public');
+        $path = WebImage::store($request->file('image'), 'gallery');
 
         $school->galleryImages()->create([
             'path' => $path,
@@ -46,7 +46,7 @@ class GalleryImageController extends Controller
     {
         $this->authorize('delete', $image);
 
-        Storage::disk('public')->delete($image->path);
+        WebImage::delete($image->path);
         $school = $image->school;
         $image->delete();
 

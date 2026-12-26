@@ -120,7 +120,7 @@
 </div>
 
 <details class="mt-3">
-    <summary class="cursor-pointer text-xs text-gray-500 hover:text-gray-900">View as table</summary>
+    <summary class="cursor-pointer text-xs text-gray-500 hover:text-navy-900">View as table</summary>
     <div class="mt-2 max-h-56 overflow-y-auto">
         <table class="w-full text-left text-xs">
             <thead class="sticky top-0 bg-white text-gray-500">

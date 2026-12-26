@@ -11,6 +11,11 @@ class DemoSchoolsSeeder extends Seeder
 {
     public function run(): void
     {
+        // These accounts use a well-known password, so never create them live.
+        if (app()->isProduction()) {
+            return;
+        }
+
         $demoSchools = [
             [
                 'name' => 'Riverside International Academy',

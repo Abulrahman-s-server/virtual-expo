@@ -24,6 +24,26 @@ class ActivityLog extends Model
         ];
     }
 
+    /**
+     * Both columns are VARCHAR(255) but hold text we do not control: in-app
+     * browsers send longer user agents, and descriptions embed account names.
+     * Trim them so logging can never fail the request being logged.
+     */
+    public function setDescriptionAttribute(?string $value): void
+    {
+        $this->attributes['description'] = self::fit($value);
+    }
+
+    public function setUserAgentAttribute(?string $value): void
+    {
+        $this->attributes['user_agent'] = self::fit($value);
+    }
+
+    private static function fit(?string $value): ?string
+    {
+        return $value === null ? null : mb_substr(mb_scrub($value, 'UTF-8'), 0, 255, 'UTF-8');
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
@@ -32,12 +52,5 @@ class ActivityLog extends Model
     public function school(): BelongsTo
     {
         return $this->belongsTo(School::class);
-    }
-
-    public function passwordResetRequest(): ?PasswordResetRequest
-    {
-        $id = $this->metadata['password_reset_request_id'] ?? null;
-
-        return $id ? PasswordResetRequest::find($id) : null;
     }
 }

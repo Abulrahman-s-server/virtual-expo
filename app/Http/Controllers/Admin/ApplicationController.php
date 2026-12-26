@@ -29,9 +29,9 @@ class ApplicationController extends Controller
 
     public function downloadCv(Application $application): StreamedResponse
     {
-        if (! $application->viewed_at) {
-            $application->update(['viewed_at' => now()]);
-        }
+        abort_unless(Storage::disk('local')->exists($application->cv_path), 404);
+
+        $application->markViewed();
 
         return Storage::disk('local')->download($application->cv_path, $application->cv_original_name);
     }

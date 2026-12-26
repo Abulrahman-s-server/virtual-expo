@@ -8,7 +8,6 @@ use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\GalleryImageController as AdminGalleryImageController;
 use App\Http\Controllers\Admin\HomepageContentController;
 use App\Http\Controllers\Admin\NotificationController;
-use App\Http\Controllers\Admin\PasswordResetRequestController;
 use App\Http\Controllers\Admin\ProgramController as AdminProgramController;
 use App\Http\Controllers\Admin\SchoolController as AdminSchoolController;
 use App\Http\Controllers\Admin\SettingsController;
@@ -17,6 +16,7 @@ use App\Http\Controllers\Admin\TeacherController as AdminTeacherController;
 use App\Http\Controllers\ApplyController;
 use App\Http\Controllers\Auth\TeacherAuthController;
 use App\Http\Controllers\Auth\TeacherRegisteredController;
+use App\Http\Controllers\DevSignInController;
 use App\Http\Controllers\GuestAccessController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ProfileController;
@@ -44,29 +44,36 @@ Route::get('/lang/{locale}', function (\Illuminate\Http\Request $request, string
     return $redirect;
 })->name('lang.switch');
 
+// Answers 404 everywhere except the developer's own computer.
+Route::post('/dev/sign-in/{role}', DevSignInController::class)->name('dev.sign-in');
+
 Route::get('/schools/{school}/logo/download', [SchoolLogoController::class, 'download'])
     ->middleware('auth')
     ->name('schools.logo.download');
 
 Route::post('/apply/{school:slug}', [ApplyController::class, 'store'])
-    ->middleware(['auth', 'role:teacher', 'teacher.active'])
+    ->middleware(['auth', 'role:teacher', 'teacher.active', 'throttle:apply'])
     ->name('apply.store');
 
 // Teacher registration & login (guest only)
 Route::middleware('guest')->prefix('teacher')->name('teacher.')->group(function () {
     Route::get('/register', [TeacherRegisteredController::class, 'create'])->name('register');
-    Route::post('/register', [TeacherRegisteredController::class, 'store'])->name('register.store');
+    Route::post('/register', [TeacherRegisteredController::class, 'store'])->middleware('throttle:register')->name('register.store');
     Route::get('/login', [TeacherAuthController::class, 'create'])->name('login');
     Route::post('/login', [TeacherAuthController::class, 'store'])->name('login.store');
 });
 
 Route::get('/dashboard', function () {
-    return auth()->user()->isAdmin()
-        ? redirect()->route('admin.dashboard')
-        : redirect()->route('school.dashboard');
+    $user = auth()->user();
+
+    return redirect()->route(match (true) {
+        $user->isAdmin() => 'admin.dashboard',
+        $user->isSchool() => 'school.dashboard',
+        default => 'home',
+    });
 })->middleware('auth')->name('dashboard');
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'school.active', 'teacher.active'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
@@ -151,8 +158,6 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/teacher-activity', [TeacherActivityController::class, 'index'])->name('teacher-activity.index');
 
     Route::get('/activity', [ActivityLogController::class, 'index'])->name('activity.index');
-
-    Route::post('/password-reset-requests/{passwordResetRequest}/approve', [PasswordResetRequestController::class, 'approve'])->name('password-reset-requests.approve');
 
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::get('/notifications/{id}/read', [NotificationController::class, 'markRead'])->name('notifications.read');

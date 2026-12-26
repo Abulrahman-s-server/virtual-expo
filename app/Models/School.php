@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use App\Support\WebImage;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class School extends Model
@@ -27,6 +29,7 @@ class School extends Model
         'zoom_url',
         'is_published',
         'approved_at',
+        'admin_unpublished_at',
         'status',
     ];
 
@@ -35,6 +38,7 @@ class School extends Model
         return [
             'is_published' => 'boolean',
             'approved_at' => 'datetime',
+            'admin_unpublished_at' => 'datetime',
         ];
     }
 
@@ -68,13 +72,33 @@ class School extends Model
         return $this->is_published && $this->isActive();
     }
 
+    public function isPendingApproval(): bool
+    {
+        return ! $this->is_published
+            && ! $this->approved_at
+            && ! $this->admin_unpublished_at
+            && SiteSetting::get('require_admin_approval', false);
+    }
+
+    /**
+     * Why the school may not publish its own booth right now, or null if it may.
+     */
+    public function publishBlockedReason(): ?string
+    {
+        return match (true) {
+            $this->admin_unpublished_at !== null => 'An administrator has unpublished your booth. Please contact them to have it published again.',
+            $this->isPendingApproval() => 'Your booth is awaiting administrator approval and cannot be published yet.',
+            default => null,
+        };
+    }
+
     public function boothStatusLabel(): string
     {
         if ($this->is_published) {
             return 'Published';
         }
 
-        return $this->approved_at ? 'Unpublished' : 'Pending Approval';
+        return $this->isPendingApproval() ? 'Pending Approval' : 'Unpublished';
     }
 
     public function schoolTypeLabel(): string
@@ -89,7 +113,23 @@ class School extends Model
 
     public function logoUrl(): ?string
     {
-        return $this->logo_path ? \Storage::disk('public')->url($this->logo_path) : null;
+        return WebImage::url($this->logo_path);
+    }
+
+    /**
+     * Delete the school's login, which cascades to the school and everything
+     * under it, then the uploads those rows pointed at. The database goes
+     * first so a failed delete never leaves live records without their files.
+     */
+    public function deleteWithFiles(): void
+    {
+        $public = $this->galleryImages()->pluck('path')->push($this->logo_path)->filter()->all();
+        $private = $this->applications()->pluck('cv_path')->filter()->all();
+
+        $this->user()->delete();
+
+        WebImage::delete($public);
+        Storage::disk('local')->delete($private);
     }
 
     public static function uniqueSlug(string $name): string

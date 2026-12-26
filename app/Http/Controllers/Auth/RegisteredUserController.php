@@ -7,6 +7,7 @@ use App\Models\School;
 use App\Models\SiteSetting;
 use App\Models\User;
 use App\Services\ActivityLogger;
+use App\Support\WebImage;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,7 +23,7 @@ class RegisteredUserController extends Controller
     public function create(): View|RedirectResponse
     {
         if (! SiteSetting::get('allow_registration', true)) {
-            return redirect()->route('home')->withErrors([
+            return redirect()->route('login', ['as' => 'school'])->withErrors([
                 'registration' => __('School registration is currently closed. Please contact the administrator.'),
             ]);
         }
@@ -45,8 +46,8 @@ class RegisteredUserController extends Controller
             'school_type' => ['required', 'in:national,international,online'],
             'logo' => ['nullable', 'image', 'max:2048'],
             'full_description' => ['nullable', 'string', 'max:5000'],
-            'video_url' => ['nullable', 'url', 'max:255'],
-            'zoom_url' => ['nullable', 'url', 'max:255'],
+            'video_url' => ['nullable', 'url:http,https', 'max:255'],
+            'zoom_url' => ['nullable', 'url:http,https', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ]);
@@ -62,7 +63,7 @@ class RegisteredUserController extends Controller
             ]);
 
             $logoPath = $request->hasFile('logo')
-                ? $request->file('logo')->store('logos', 'public')
+                ? WebImage::store($request->file('logo'), 'logos')
                 : null;
 
             School::create([

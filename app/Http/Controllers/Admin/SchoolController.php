@@ -10,11 +10,11 @@ use App\Models\School;
 use App\Models\SiteSetting;
 use App\Models\User;
 use App\Services\ActivityLogger;
+use App\Support\WebImage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class SchoolController extends Controller
@@ -113,9 +113,9 @@ class SchoolController extends Controller
 
         if ($request->hasFile('logo')) {
             if ($school->logo_path) {
-                Storage::disk('public')->delete($school->logo_path);
+                WebImage::delete($school->logo_path);
             }
-            $data['logo_path'] = $request->file('logo')->store('logos', 'public');
+            $data['logo_path'] = WebImage::store($request->file('logo'), 'logos');
             unset($data['logo']);
         }
 
@@ -140,6 +140,7 @@ class SchoolController extends Controller
         $school->update([
             'is_published' => true,
             'approved_at' => $school->approved_at ?? now(),
+            'admin_unpublished_at' => null,
         ]);
         ActivityLogger::log('admin.school_published', "Admin published {$school->name}", $school);
 
@@ -148,7 +149,8 @@ class SchoolController extends Controller
 
     public function unpublish(School $school): RedirectResponse
     {
-        $school->update(['is_published' => false]);
+        // Recorded so the school cannot simply publish itself again.
+        $school->update(['is_published' => false, 'admin_unpublished_at' => now()]);
         ActivityLogger::log('admin.school_unpublished', "Admin unpublished {$school->name}", $school);
 
         return back()->with('status', 'School unpublished.');
@@ -172,20 +174,8 @@ class SchoolController extends Controller
 
     public function destroy(School $school): RedirectResponse
     {
-        foreach ($school->galleryImages as $image) {
-            Storage::disk('public')->delete($image->path);
-        }
-
-        foreach ($school->applications as $application) {
-            Storage::disk('local')->delete($application->cv_path);
-        }
-
-        if ($school->logo_path) {
-            Storage::disk('public')->delete($school->logo_path);
-        }
-
         $name = $school->name;
-        $school->user()->delete();
+        $school->deleteWithFiles();
 
         ActivityLogger::log('admin.school_deleted', "Admin deleted school: {$name}");
 

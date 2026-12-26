@@ -20,7 +20,7 @@ class EnsureTeacherActive
             $request->session()->regenerateToken();
 
             return redirect()->route('login')->withErrors([
-                'email' => 'Your account has been suspended. Please contact the administrator.',
+                'email' => __('Your account has been suspended. Please contact the administrator.'),
             ]);
         }
 

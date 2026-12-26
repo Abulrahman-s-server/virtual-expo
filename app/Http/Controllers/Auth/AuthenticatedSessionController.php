@@ -16,6 +16,10 @@ class AuthenticatedSessionController extends Controller
         return view('auth.login');
     }
 
+    /**
+     * Teachers and schools have separate doors, but whichever one somebody
+     * picks, their own account decides where they arrive.
+     */
     public function store(LoginRequest $request): RedirectResponse
     {
         $request->authenticate();
@@ -25,24 +29,20 @@ class AuthenticatedSessionController extends Controller
         if ($user->isAdmin()) {
             Auth::logout();
 
-            return redirect()->route('login')->withInput()->withErrors([
+            return redirect()->route('login')->withInput($request->except('password'))->withErrors([
                 'email' => __('Please use the admin login page.'),
             ]);
         }
 
-        if ($user->isTeacher()) {
+        $account = $user->isTeacher() ? $user->teacher : $user->school;
+
+        if ($account?->status === 'suspended') {
             Auth::logout();
 
-            return redirect()->route('login')->withInput()->withErrors([
-                'email' => __('This is a teacher account. Please switch to the Teacher tab to log in.'),
-            ]);
-        }
-
-        if ($user->school && $user->school->status === 'suspended') {
-            Auth::logout();
-
-            return redirect()->route('login')->withInput()->withErrors([
-                'email' => __('Your school account has been suspended. Please contact the administrator.'),
+            return redirect()->route('login')->withInput($request->except('password'))->withErrors([
+                'email' => $user->isTeacher()
+                    ? __('Your account has been suspended. Please contact the administrator.')
+                    : __('Your school account has been suspended. Please contact the administrator.'),
             ]);
         }
 
@@ -50,7 +50,11 @@ class AuthenticatedSessionController extends Controller
 
         $user->recordLogin($request->ip(), $request->userAgent());
 
-        return redirect()->intended(route('school.dashboard', absolute: false));
+        // Always start at the front: a page asked for before signing in may
+        // belong to the other kind of account.
+        $request->session()->forget('url.intended');
+
+        return redirect(route($user->isTeacher() ? 'home' : 'school.dashboard', absolute: false));
     }
 
     public function destroy(Request $request): RedirectResponse

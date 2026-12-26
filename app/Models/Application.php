@@ -26,6 +26,17 @@ class Application extends Model
         ];
     }
 
+    /**
+     * Opening a CV is not an edit by the teacher, so the row's update time,
+     * which says which CV they sent last, stays as it is.
+     */
+    public function markViewed(): void
+    {
+        if (! $this->viewed_at) {
+            static::withoutTimestamps(fn () => $this->update(['viewed_at' => now()]));
+        }
+    }
+
     public function school(): BelongsTo
     {
         return $this->belongsTo(School::class);

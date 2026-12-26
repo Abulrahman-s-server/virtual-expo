@@ -1,95 +1,128 @@
 @php
-    $statusColors = match (true) {
-        $school->is_published => ['bg' => 'bg-emerald-50', 'text' => 'text-emerald-600', 'dot' => 'bg-emerald-500'],
-        (bool) $school->approved_at => ['bg' => 'bg-amber-50', 'text' => 'text-amber-600', 'dot' => 'bg-amber-500'],
-        default => ['bg' => 'bg-gray-100', 'text' => 'text-gray-600', 'dot' => 'bg-gray-400'],
+    $blocked = $school->is_published ? null : $school->publishBlockedReason();
+    $steps = [
+        ['Add your logo', 'It goes on the front of your booth.', 'Add logo', filled($school->logo_path), route('school.booth.edit').'#logo-input'],
+        ['Tell teachers about your school', 'A few friendly sentences are enough.', 'Write about us', filled($school->full_description), route('school.booth.edit').'#booth-about'],
+        ['Add your video call link', 'Teachers press it to talk to you live, on Zoom or any other app.', 'Add link', filled($school->zoom_url), route('school.booth.edit').'#f-zoom_url'],
+        ['List your programs', 'For example IGCSE, American or IB.', 'Add programs', $school->programs()->exists(), route('school.programs.index')],
+        ['Add some photos', 'Show your campus, classrooms and people.', 'Add photos', $school->galleryImages()->exists(), route('school.gallery.index')],
+    ];
+    $done = count(array_filter($steps, fn ($step) => $step[3]));
+    $next = collect($steps)->first(fn ($step) => ! $step[3]);
+    [$statusText, $statusClass] = match (true) {
+        $school->is_published => ['Your booth is open', 'bg-emerald-100 text-emerald-900'],
+        $school->isPendingApproval() => ['Waiting for approval', 'bg-amber-100 text-amber-900'],
+        default => ['Your booth is hidden', 'bg-amber-100 text-amber-900'],
     };
-    $completion = $school->profileCompletion();
 @endphp
 
-<x-school-layout title="Dashboard">
-    <div class="mb-8 flex flex-wrap items-center justify-between gap-4">
-        <div>
-            <h1 class="font-display text-2xl font-semibold tracking-tight text-gray-900 sm:text-3xl">Welcome back, {{ $school->name }}</h1>
-            <p class="mt-1 text-sm text-gray-500">Manage your booth and track applications from one place.</p>
-        </div>
-        <span class="inline-flex items-center gap-2 rounded-full {{ $statusColors['bg'] }} px-4 py-2 text-sm font-semibold {{ $statusColors['text'] }}">
-            <span class="h-2 w-2 rounded-full {{ $statusColors['dot'] }}"></span>
-            {{ $school->boothStatusLabel() }}
-        </span>
-    </div>
+{{-- Everything on one screen: the booth and its next step, then the CVs beside it. --}}
+<x-school-layout title="Home" fit>
+    <div class="flex min-h-0 flex-1 flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)_auto] lg:gap-5">
+    <section class="school-stage hall flex flex-1 shrink-0 md:min-h-0 md:shrink md:overflow-y-auto rounded-3xl text-white shadow-lift">
+        <div class="m-auto flex h-full w-full items-center gap-8 p-6 sm:p-8 lg:px-10 short:!py-5">
+            <div class="min-w-0 flex-1">
+                <span class="inline-flex items-center rounded-full px-4 py-1.5 font-semibold {{ $statusClass }}">{{ $statusText }}</span>
+                <h1 class="mt-4 text-balance break-words font-display text-3xl font-medium leading-tight xl:text-4xl short:!mt-2.5 short:!text-2xl">Hello, {{ $school->name }}</h1>
 
-    <div class="grid gap-5 sm:grid-cols-3">
-        <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-gray-100">
-            <span class="flex h-11 w-11 items-center justify-center rounded-xl {{ $statusColors['bg'] }} {{ $statusColors['text'] }}">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7l7-4 7 4v14M9 9h1m4 0h1m-6 4h1m4 0h1m-6 4h1m4 0h1" />
-                </svg>
-            </span>
-            <p class="mt-4 text-sm text-gray-500">Booth Status</p>
-            <p class="mt-1 text-2xl font-semibold {{ $statusColors['text'] }}">{{ $school->boothStatusLabel() }}</p>
-        </div>
+                @if ($blocked && ! $errors->has('publish'))
+                    <p class="mt-4 max-w-lg text-lg text-navy-100">{{ $blocked }}</p>
+                @endif
 
-        <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-gray-100">
-            <div class="flex items-center gap-4">
-                <div class="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-full" style="background: conic-gradient(#4f46e5 {{ $completion * 3.6 }}deg, #e5e7eb 0deg);">
-                    <div class="flex h-11 w-11 items-center justify-center rounded-full bg-white text-xs font-bold text-gray-900">{{ $completion }}%</div>
-                </div>
-                <div>
-                    <p class="text-sm text-gray-500">Profile Completion</p>
-                    <p class="mt-1 text-2xl font-semibold text-gray-900">{{ $completion }}%</p>
+                @if ($next)
+                    <div class="mt-5 border-t border-white/20 pt-5 short:!mt-3 short:!pt-3">
+                        <p class="font-semibold text-gold-300">Next step</p>
+                        <h2 class="mt-0.5 text-2xl font-semibold short:!text-xl">{{ $next[0] }}</h2>
+                        <p class="mt-1 text-lg text-navy-100">{{ $next[1] }}</p>
+                    </div>
+                @elseif ($school->is_published)
+                    <p class="mt-4 max-w-lg text-lg text-navy-100">Everything is ready. Teachers can visit your booth and send you their CVs.</p>
+                @elseif (! $blocked)
+                    <p class="mt-4 max-w-lg text-lg text-navy-100">Everything is ready. Open your booth so teachers can visit it.</p>
+                @endif
+
+                <div class="mt-6 grid grid-cols-2 gap-3 sm:flex sm:flex-row sm:flex-wrap short:!mt-4 short:!gap-2">
+                    @if ($next)
+                        <a href="{{ $next[4] }}" class="btn btn-lg !px-3 sm:!px-7 bg-gold-300 text-navy-950 hover:bg-gold-200">{{ $next[2] }}</a>
+                    @endif
+                    @if ($school->is_published)
+                        <a href="{{ route('home') }}#booth-{{ $school->slug }}" class="btn btn-lg !px-3 sm:!px-7 {{ $next ? 'border border-white/50 text-white hover:bg-white/10' : 'bg-gold-300 text-navy-950 hover:bg-gold-200' }}">See my booth</a>
+                    @elseif (! $blocked)
+                        <form method="POST" action="{{ route('school.booth.publish') }}" class="col-span-2">
+                            @csrf
+                            <button class="btn btn-lg !px-3 sm:!px-7 w-full {{ $next ? 'border border-white/50 text-white hover:bg-white/10' : 'bg-gold-300 text-navy-950 hover:bg-gold-200' }}">Open my booth to visitors</button>
+                        </form>
+                    @endif
                 </div>
             </div>
+
+            <x-booth-figure :school="$school" :booth-settings="$boothSettings" path-id="my-booth-name" class="school-booth hidden shrink-0 md:block" aria-hidden="true" />
+        </div>
+    </section>
+
+    <section class="card hidden min-h-0 flex-col overflow-hidden lg:row-span-2 lg:flex">
+        <div class="flex shrink-0 items-center justify-between gap-4 border-b border-gray-200 px-5 py-3.5">
+            <h2 class="text-xl font-semibold tracking-tight text-navy-900">Latest CVs</h2>
+            @if ($applicationsCount)
+                <a href="{{ route('school.applications.index') }}" class="link inline-flex min-h-[2.5rem] items-center">See all {{ number_format($applicationsCount) }}</a>
+            @endif
+        </div>
+        <ul class="min-h-0 flex-1 divide-y divide-gray-100 overflow-y-auto scrollbar-thin">
+            @forelse ($applications as $application)
+                <li class="flex items-center gap-3 px-5 py-3.5">
+                    <div class="min-w-0 flex-1">
+                        <p class="flex items-center gap-2">
+                            <span dir="auto" class="truncate text-lg font-semibold text-navy-900">{{ $application->applicant_name }}</span>
+                            @unless ($application->viewed_at)
+                                <span class="rounded-full bg-brand-600 px-2 text-sm font-semibold text-white">New</span>
+                            @endunless
+                        </p>
+                        <p class="truncate text-gray-600">Sent {{ \App\Support\LocalTime::current()->local($application->created_at)->format('j F') }}</p>
+                    </div>
+                    <a href="{{ route('school.applications.cv', $application) }}" class="btn btn-secondary shrink-0" aria-label="Open the CV of {{ $application->applicant_name }}">Open CV</a>
+                </li>
+            @empty
+                <li class="flex h-full flex-col items-center justify-center px-6 py-10 text-center">
+                    <span class="flex h-14 w-14 items-center justify-center rounded-full bg-navy-50 text-navy-900"><x-icon name="file" class="h-6 w-6" /></span>
+                    <p class="mt-3 text-lg font-semibold text-navy-900">No CVs yet</p>
+                    <p class="mt-1 text-gray-600">When a teacher sends you their CV, it appears here.</p>
+                </li>
+            @endforelse
+        </ul>
+    </section>
+
+    <div class="min-w-0 shrink-0">
+        <ol class="card hidden grid-cols-5 overflow-hidden lg:grid">
+            @foreach ($steps as [$label, $hint, $action, $isDone, $url])
+                <li class="border-s border-gray-100 first:border-s-0">
+                    <a href="{{ $url }}" title="{{ $label }}" class="flex h-full flex-col items-center gap-2 px-2 py-4 text-center text-sm leading-tight transition-colors hover:bg-gray-50 short:!gap-1 short:!py-2.5 {{ $isDone ? 'text-gray-600' : 'font-semibold text-navy-900' }}">
+                        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-semibold {{ $isDone ? 'bg-emerald-700 text-white' : 'border-2 border-gray-300 text-gray-600' }}">
+                            @if ($isDone) <x-icon name="check" class="h-4 w-4" stroke-width="3" /> @else {{ $loop->iteration }} @endif
+                        </span>
+                        {{ ['Logo', 'About us', 'Video link', 'Programs', 'Photos'][$loop->index] }}
+                        <span class="sr-only">{{ $isDone ? '(done)' : '(to do)' }}</span>
+                    </a>
+                </li>
+            @endforeach
+        </ol>
+
+        <div class="grid grid-cols-2 gap-3 pe-16 sm:pe-0 lg:hidden">
+            <a href="{{ route('school.applications.index') }}" class="card block p-4">
+                <span class="block text-3xl font-semibold tabular-nums text-navy-900">{{ number_format($applicationsCount) }}</span>
+                <span class="text-gray-700">{{ $applicationsCount === 1 ? 'CV received' : 'CVs received' }}</span>
+            </a>
+            <a href="{{ $next[4] ?? route('school.booth.edit') }}" class="card block p-4">
+                <span class="block text-3xl font-semibold tabular-nums text-navy-900">{{ $done }}/{{ count($steps) }}</span>
+                <span class="text-gray-700">booth steps done</span>
+            </a>
         </div>
 
-        <div class="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-gray-100">
-            <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
-                </svg>
-            </span>
-            <p class="mt-4 text-sm text-gray-500">Applications</p>
-            <p class="mt-1 text-2xl font-semibold text-gray-900">{{ $applicationsCount }}</p>
-        </div>
+        @if ($school->is_published)
+            <form method="POST" action="{{ route('school.booth.unpublish') }}" class="text-center lg:-mb-10" onsubmit="return confirm('Hide your booth? Teachers will not be able to visit it until you open it again.')">
+                @csrf
+                <button class="min-h-[2.5rem] px-2 text-sm font-medium text-gray-600 underline underline-offset-4 hover:text-navy-900">Hide my booth for now</button>
+            </form>
+        @endif
     </div>
-
-    @if ($school->status === 'suspended')
-        <div class="mt-8 flex items-start gap-3 rounded-2xl bg-red-50 p-5 text-sm text-red-800 ring-1 ring-red-100">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
-            </svg>
-            <p>Your account has been suspended by the administrator. Your booth is hidden from the public site.</p>
-        </div>
-    @endif
-
-    <div class="mt-12">
-        <div class="mb-5 flex items-center justify-between">
-            <h2 class="flex items-center gap-2 font-display text-xl font-semibold text-gray-900">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
-                </svg>
-                Applications
-            </h2>
-            <span class="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-600">{{ $applicationsCount }} total</span>
-        </div>
-        @include('partials.applications-table', [
-            'applications' => $applications,
-            'cvRouteName' => 'school.applications.cv',
-        ])
-    </div>
-
-    <div id="booth-editor" class="mt-12">
-        <h2 class="mb-5 flex items-center gap-2 font-display text-xl font-semibold text-gray-900">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" />
-            </svg>
-            Edit your booth
-        </h2>
-        @include('partials.booth-editor', [
-            'school' => $school,
-            'boothSettings' => $boothSettings,
-            'updateUrl' => route('school.booth.update'),
-            'previewNamePathId' => 'school-preview-name-path',
-        ])
     </div>
 </x-school-layout>

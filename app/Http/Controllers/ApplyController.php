@@ -9,6 +9,7 @@ use App\Services\ActivityLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class ApplyController extends Controller
 {
@@ -27,33 +28,43 @@ class ApplyController extends Controller
         $data = $request->validated();
         $teacher = $request->user()->teacher;
 
-        $existing = $teacher
-            ? $school->applications()->where('teacher_id', $teacher->id)->first()
-            : null;
+        abort_unless($teacher, 403);
+
+        $existing = $school->applications()->where('teacher_id', $teacher->id)->first();
+        $previousCv = $existing?->cv_path;
 
         $file = $request->file('cv');
-        $storedName = Str::uuid()->toString().'.'.$file->getClientOriginalExtension();
-        $path = $file->storeAs("cvs/{$school->id}", $storedName, 'local');
+        $lastCv = $file ? null : $teacher->lastCv();
 
-        if ($existing && $existing->cv_path) {
-            Storage::disk('local')->delete($existing->cv_path);
+        if (! $file && ! $lastCv) {
+            throw ValidationException::withMessages(['cv' => __('Please choose your CV file first.')]);
         }
 
-        $attributes = [
+        $extension = $file ? $file->extension() : pathinfo($lastCv->cv_path, PATHINFO_EXTENSION);
+        $path = "cvs/{$school->id}/".Str::uuid()->toString().'.'.$extension;
+
+        // Each school keeps its own copy, so deleting one never affects another.
+        $stored = $file
+            ? $file->storeAs(dirname($path), basename($path), 'local')
+            : Storage::disk('local')->copy($lastCv->cv_path, $path);
+
+        abort_unless($stored, 500, __('Something went wrong. Please try again.'));
+
+        // Safe against a double submit: if a parallel request has just created
+        // the row, this updates it instead of tripping the unique index.
+        $application = $school->applications()->updateOrCreate(['teacher_id' => $teacher->id], [
             'applicant_name' => $request->user()->name,
             'applicant_email' => $request->user()->email,
-            'applicant_phone' => $teacher?->phone,
+            'applicant_phone' => $teacher->phone,
             'message' => $data['message'] ?? null,
             'cv_path' => $path,
-            'cv_original_name' => $file->getClientOriginalName(),
+            'cv_original_name' => $file ? $file->getClientOriginalName() : $lastCv->cv_original_name,
             'viewed_at' => null,
-        ];
+        ]);
 
-        if ($existing) {
-            $existing->update($attributes);
-            $application = $existing;
-        } else {
-            $application = $school->applications()->create($attributes + ['teacher_id' => $teacher?->id]);
+        // Only once the new CV is on record is the old one disposable.
+        if ($previousCv) {
+            Storage::disk('local')->delete($previousCv);
         }
 
         ActivityLogger::log(
@@ -68,6 +79,7 @@ class ApplyController extends Controller
             'message' => $existing
                 ? __('Your application has been updated successfully.')
                 : __('Your application has been submitted successfully.'),
+            'cv_name' => $application->cv_original_name,
         ]);
     }
 }
