@@ -1,8 +1,11 @@
 <?php
 
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Support\Facades\Lang;
+use Illuminate\Validation\ValidationException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -11,6 +14,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->prepend(\App\Http\Middleware\ForceHttps::class);
+
         $middleware->alias([
             'role' => \App\Http\Middleware\EnsureUserHasRole::class,
             'school.active' => \App\Http\Middleware\EnsureSchoolActive::class,
@@ -64,6 +69,12 @@ return Application::configure(basePath: dirname(__DIR__))
         });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Two sign-ups with one email in the same instant both pass the check
+        // and the database refuses the second: answer like the check would.
+        $exceptions->map(UniqueConstraintViolationException::class, fn ($e) => preg_match('/users[._]email/', $e->getMessage())
+            ? ValidationException::withMessages(['email' => __('validation.unique', ['attribute' => Lang::has('validation.attributes.email') ? __('validation.attributes.email') : 'email'])])
+            : $e);
+
         $exceptions->respond(fn ($response, $e, $request) => $response->getStatusCode() === 419
             ? \App\Exceptions\ExpiredPageResponse::for($request)
             : $response);

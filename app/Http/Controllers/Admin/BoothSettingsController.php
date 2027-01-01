@@ -30,15 +30,15 @@ class BoothSettingsController extends Controller
     {
         $data = $request->safe()->except('booth_template');
 
+        $replaced = []; // deleted only once the new pictures are in place
+
         if ($request->hasFile('booth_template')) {
-            $existing = SiteSetting::get('booth_template_path');
-            if ($existing) {
-                WebImage::delete($existing);
-            }
+            $replaced[] = SiteSetting::get('booth_template_path');
             $data['booth_template_path'] = WebImage::store($request->file('booth_template'), 'site');
         }
 
         SiteSetting::setMany($data);
+        WebImage::delete($replaced);
 
         ActivityLogger::log('admin.booth_settings_updated', 'Admin updated booth template settings');
 

@@ -26,7 +26,7 @@ class AppServiceProvider extends ServiceProvider
     {
         // Everyone at a venue can share one Wi-Fi address, so this is set to
         // stop a script flooding the site, not a hall full of people.
-        RateLimiter::for('register', fn (Request $request) => Limit::perMinute(100)
+        RateLimiter::for('register', fn (Request $request) => Limit::perMinute(300)
             ->by($request->ip())
             ->response(fn () => back()
                 ->withInput($request->except('password', 'password_confirmation'))

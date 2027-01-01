@@ -45,7 +45,7 @@ class SchoolController extends Controller
 
     public function show(School $school): View
     {
-        $school->load(['programs', 'galleryImages', 'applications']);
+        $school->load(['programs', 'galleryImages'])->loadCount('applications');
 
         return view('admin.schools.show', [
             'school' => $school,
@@ -74,11 +74,10 @@ class SchoolController extends Controller
                 'role' => 'school',
             ]);
 
-            return School::create([
+            return School::createWithSlug([
                 'user_id' => $user->id,
                 'name' => $data['school_name'],
                 'school_type' => $data['school_type'],
-                'slug' => School::uniqueSlug($data['school_name']),
                 'contact_person' => $data['contact_person'],
                 'contact_email' => $data['email'],
             ]);
@@ -112,14 +111,13 @@ class SchoolController extends Controller
         $data = $request->validated();
 
         if ($request->hasFile('logo')) {
-            if ($school->logo_path) {
-                WebImage::delete($school->logo_path);
-            }
             $data['logo_path'] = WebImage::store($request->file('logo'), 'logos');
             unset($data['logo']);
         }
 
+        $oldLogo = isset($data['logo_path']) ? $school->logo_path : null;
         $school->update($data);
+        WebImage::delete($oldLogo);
 
         ActivityLogger::log('admin.school_updated', "Admin updated {$school->name}", $school);
 

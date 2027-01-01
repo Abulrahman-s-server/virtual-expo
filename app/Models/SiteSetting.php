@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 class SiteSetting extends Model
 {
@@ -12,14 +13,21 @@ class SiteSetting extends Model
     private const CACHE_KEY = 'site_settings';
 
     /**
+     * Not forever: on a busy site a visitor's request can read the old values
+     * just before a save and store them just after it. This puts that right.
+     */
+    private const CACHE_SECONDS = 60;
+
+    /**
      * Every stored setting, cached as a single map and memoised for the rest
      * of the request. Defaults are deliberately left out: they belong to the
      * caller, so caching one would leak it to callers with a different one.
      */
     private static function stored(): array
     {
-        return Cache::memo()->rememberForever(
+        return Cache::memo()->remember(
             self::CACHE_KEY,
+            self::CACHE_SECONDS,
             fn () => static::query()->pluck('value', 'key')->all(),
         );
     }
@@ -75,8 +83,13 @@ class SiteSetting extends Model
 
     public static function setMany(array $values): void
     {
-        foreach ($values as $key => $value) {
-            static::set($key, $value);
-        }
+        // All or nothing, so visitors never see a half-saved mix.
+        DB::transaction(function () use ($values) {
+            foreach ($values as $key => $value) {
+                static::updateOrCreate(['key' => $key], ['value' => $value]);
+            }
+        });
+
+        Cache::memo()->forget(self::CACHE_KEY);
     }
 }

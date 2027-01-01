@@ -66,11 +66,10 @@ class RegisteredUserController extends Controller
                 ? WebImage::store($request->file('logo'), 'logos')
                 : null;
 
-            School::create([
+            School::createWithSlug([
                 'user_id' => $user->id,
                 'name' => $data['school_name'],
                 'school_type' => $data['school_type'],
-                'slug' => School::uniqueSlug($data['school_name']),
                 'contact_person' => $data['contact_person'],
                 'contact_email' => $data['email'],
                 'logo_path' => $logoPath,

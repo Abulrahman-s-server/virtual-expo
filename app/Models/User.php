@@ -53,13 +53,13 @@ class User extends Authenticatable
             'login_count' => $this->login_count + 1,
         ])->saveQuietly();
 
-        ActivityLog::create([
+        rescue(fn () => ActivityLog::create([
             'user_id' => $this->id,
             'action' => "{$this->role}.logged_in",
             'description' => "{$this->name} logged in",
             'ip_address' => $ip,
             'user_agent' => $userAgent,
-        ]);
+        ]));
     }
 
     public function isOnline(int $withinMinutes = 5): bool

@@ -41,7 +41,7 @@
                 @foreach ([
                     ['Programs', $school->programs->count(), route('admin.schools.programs.index', $school), 'list'],
                     ['Gallery photos', $school->galleryImages->count(), route('admin.schools.gallery.index', $school), 'image'],
-                    ['Applications', $school->applications->count(), route('admin.applications.index', ['school' => $school->id]), 'file'],
+                    ['Applications', $school->applications_count, route('admin.applications.index', ['school' => $school->id]), 'file'],
                 ] as [$label, $total, $url, $icon])
                     <a href="{{ $url }}" class="flex min-h-[3.75rem] items-center gap-3 px-6 text-sm font-semibold text-navy-900 transition-colors hover:bg-gray-50">
                         <x-icon :name="$icon" class="h-5 w-5 text-brand-600" />

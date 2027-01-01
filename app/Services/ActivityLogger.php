@@ -12,7 +12,16 @@ use Illuminate\Support\Facades\Request;
 
 class ActivityLogger
 {
-    public static function log(string $action, string $description, ?School $school = null, array $metadata = [], ?string $url = null): ActivityLog
+    /**
+     * A note for the admins. The CV or sign-up it describes has already been
+     * saved, so a problem here is reported, never shown to the visitor.
+     */
+    public static function log(string $action, string $description, ?School $school = null, array $metadata = [], ?string $url = null): void
+    {
+        rescue(fn () => self::write($action, $description, $school, $metadata, $url));
+    }
+
+    private static function write(string $action, string $description, ?School $school, array $metadata, ?string $url): void
     {
         if ($url) {
             $metadata['url'] = $url;
@@ -33,7 +42,5 @@ class ActivityLogger
         if ($admins->isNotEmpty()) {
             Notification::send($admins, new AdminActivityNotification($log));
         }
-
-        return $log;
     }
 }

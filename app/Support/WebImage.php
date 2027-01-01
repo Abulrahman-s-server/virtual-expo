@@ -5,6 +5,7 @@ namespace App\Support;
 use GdImage;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -24,13 +25,13 @@ class WebImage
 
     private const THUMB = '.thumb.webp';
 
-    public static function store(UploadedFile $file, string $directory): string|false
+    public static function store(UploadedFile $file, string $directory): string
     {
         $path = $file->store($directory, 'public');
 
-        if ($path) {
-            self::optimize($path);
-        }
+        // Say so rather than quietly replacing a working picture with nothing.
+        throw_unless($path, RuntimeException::class, 'The picture could not be saved. Is the disk full?');
+        self::optimize($path);
 
         return $path;
     }

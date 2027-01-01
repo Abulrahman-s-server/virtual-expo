@@ -22,7 +22,7 @@
                         <span class="flex items-center gap-2">
                             <span class="whitespace-nowrap font-semibold text-navy-900">{{ $application->applicant_name }}</span>
                             @if (! $application->viewed_at)
-                                <span class="rounded-md bg-brand-50 px-1.5 py-0.5 text-xs font-semibold text-brand-700">New</span>
+                                <span class="rounded-md bg-brand-50 px-1.5 py-0.5 text-xs font-semibold text-brand-700">{{ $showSchool ? 'Not opened yet' : 'New' }}</span>
                             @endif
                         </span>
                         <a href="mailto:{{ $application->applicant_email }}" class="text-gray-600 underline-offset-4 hover:underline">{{ $application->applicant_email }}</a>

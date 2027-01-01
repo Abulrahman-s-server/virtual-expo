@@ -18,6 +18,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -272,7 +273,7 @@ class ExpoRegressionTest extends TestCase
 
     public function test_registration_flood_is_limited_with_a_friendly_message(): void
     {
-        for ($i = 0; $i < 100; $i++) {
+        for ($i = 0; $i < 300; $i++) {
             $this->post(route('register'), []);
         }
 
@@ -722,6 +723,155 @@ class ExpoRegressionTest extends TestCase
 
         $this->assertStringNotContainsString('A long story', $stage);
         $this->assertStringNotContainsString('An introduction', $stage);
+    }
+
+    // --- Busy moments --------------------------------------------------------
+
+    public function test_the_same_sign_up_twice_at_once_is_explained(): void
+    {
+        // The other sign-up lands between this one's check and its save.
+        User::creating(function (User $user) {
+            User::flushEventListeners();
+            User::factory()->create(['email' => $user->email]);
+        });
+
+        $this->from(route('teacher.register'))->post(route('teacher.register.store'), [
+            'name' => 'Twice', 'phone' => '1', 'email' => 'twice@example.test',
+            'password' => 'Passw0rd!x', 'password_confirmation' => 'Passw0rd!x',
+        ])->assertRedirect(route('teacher.register'))
+            ->assertSessionHasErrors(['email' => 'The email has already been taken.']);
+
+        $this->assertArrayNotHasKey('password', session('_old_input'));
+    }
+
+    public function test_two_schools_can_take_the_same_name_at_once(): void
+    {
+        $first = $this->school();
+        School::creating(fn (School $school) => $school->slug === 'same-name' && ! School::where('slug', 'same-name')->exists()
+            ? School::withoutEvents(fn () => $first->update(['slug' => 'same-name']))
+            : null);
+
+        $second = School::createWithSlug(['user_id' => User::factory()->create(['role' => 'school'])->id, 'name' => 'Same Name']);
+        School::flushEventListeners();
+
+        $this->assertSame('same-name', $first->refresh()->slug);
+        $this->assertMatchesRegularExpression('/^same-name-[a-z0-9]{5}$/', $second->slug);
+    }
+
+    public function test_a_cv_waits_for_the_one_being_sent_and_never_hangs(): void
+    {
+        Storage::fake('local');
+        $teacher = $this->teacher();
+        $lock = Cache::lock("apply:{$teacher->teacher->id}", 60);
+        $lock->get();
+        \Illuminate\Support\Sleep::fake(syncWithCarbon: true);
+
+        $this->actingAs($teacher)->postJson(route('apply.store', $this->school()), ['cv' => $this->cv()])
+            ->assertStatus(503)->assertJsonPath('message', 'Something went wrong. Please try again.');
+        $this->assertSame([], Storage::disk('local')->allFiles());
+
+        $lock->release();
+        $this->postJson(route('apply.store', School::first()), ['cv' => $this->cv()])->assertOk();
+    }
+
+    public function test_a_failing_activity_log_never_fails_the_cv(): void
+    {
+        Storage::fake('local');
+        ActivityLog::creating(fn () => throw new \RuntimeException('log is broken'));
+
+        $this->actingAs($this->teacher())->postJson(route('apply.store', $this->school()), ['cv' => $this->cv()])->assertOk();
+        ActivityLog::flushEventListeners();
+
+        $this->assertSame(1, Application::count());
+    }
+
+    public function test_settings_left_stale_by_a_busy_moment_correct_themselves(): void
+    {
+        SiteSetting::set('site_name', 'New name');
+        Cache::put('site_settings', ['site_name' => 'Old name'], 60);
+        $this->travel(61)->seconds();
+        Cache::memo()->forget('nothing');
+        app()->forgetInstance('cache.memo');
+
+        $this->assertSame('New name', SiteSetting::get('site_name'));
+
+        SiteSetting::get('site_name');
+        $this->travel(61)->seconds();
+        $this->assertFalse(Cache::store()->has('site_settings'));
+    }
+
+    public function test_a_picture_that_cannot_be_saved_keeps_the_old_one(): void
+    {
+        Storage::fake('public');
+        $school = $this->school(['logo_path' => 'logos/old.png']);
+        Storage::disk('public')->put('logos/old.png', 'picture');
+        $logo = \Mockery::mock(UploadedFile::fake()->image('new.png'))->makePartial();
+        $logo->shouldReceive('store')->andReturn(false);
+
+        try {
+            WebImage::store($logo, 'logos');
+            $this->fail('A failed upload has to be noticed.');
+        } catch (\RuntimeException) {
+            Storage::disk('public')->assertExists('logos/old.png');
+        }
+
+        $this->actingAs($school->user)->put(route('school.booth.update'), [
+            'name' => 'Test School', 'school_type' => 'online', 'logo' => UploadedFile::fake()->image('new.png'),
+        ])->assertSessionHasNoErrors();
+        Storage::disk('public')->assertMissing('logos/old.png');
+        Storage::disk('public')->assertExists($school->refresh()->logo_path);
+    }
+
+    public function test_only_the_school_opening_a_cv_marks_it_as_opened(): void
+    {
+        Storage::fake('local');
+        $this->actingAs($this->teacher())->postJson(route('apply.store', $school = $this->school()), ['cv' => $this->cv()])->assertOk();
+
+        $this->actingAs($this->admin())->get(route('admin.applications.cv', Application::sole()))->assertOk();
+        $this->assertNull(Application::sole()->viewed_at);
+
+        $this->actingAs($school->user)->get(route('school.applications.cv', Application::sole()))->assertOk();
+        $this->assertNotNull(Application::sole()->viewed_at);
+    }
+
+    public function test_thousands_of_alerts_are_marked_read_in_one_go(): void
+    {
+        $admin = $this->admin();
+        foreach (range(1, 5) as $i) {
+            ActivityLogger::log('test', "Alert $i");
+        }
+
+        $this->actingAs($admin);
+        \Illuminate\Support\Facades\DB::enableQueryLog();
+        $this->post(route('admin.notifications.read-all'))->assertRedirect();
+
+        $this->assertSame(0, $admin->unreadNotifications()->count());
+        $this->assertLessThan(5, count(\Illuminate\Support\Facades\DB::getQueryLog()));
+    }
+
+    public function test_plain_http_visitors_are_moved_to_https(): void
+    {
+        config(['app.url' => 'https://expo.example.test']);
+
+        $this->get('http://expo.example.test/login?as=school')->assertRedirect('https://expo.example.test/login?as=school');
+        $this->get('https://expo.example.test/login')->assertOk();
+        $this->get('http://expo.example.test/login', ['X-Forwarded-Proto' => 'https'])->assertOk();
+        $this->get('http://expo.example.test/up')->assertOk();
+
+        config(['app.url' => 'http://localhost']);
+        $this->get('http://localhost/login')->assertOk();
+    }
+
+    public function test_error_pages_are_friendly_in_both_languages(): void
+    {
+        config(['app.debug' => false]);
+
+        $this->get('/no-such-page')->assertNotFound()->assertSee('We could not find that page')->assertSee('لم نعثر على هذه الصفحة');
+        $this->actingAs($this->teacher())->get(route('admin.dashboard'))->assertForbidden()->assertSee('not for your account');
+
+        foreach (['429', '500', '503'] as $code) {
+            $this->assertStringContainsString('Try again', view("errors.$code")->render());
+        }
     }
 
     public function test_an_expired_form_explains_itself(): void

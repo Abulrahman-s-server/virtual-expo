@@ -6,6 +6,7 @@ use App\Support\WebImage;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -142,6 +143,25 @@ class School extends Model
         }
 
         return $slug;
+    }
+
+    /**
+     * Create a school under a free web address. If another school takes the
+     * same one in the same instant, a short random ending settles it.
+     */
+    public static function createWithSlug(array $attributes): static
+    {
+        $slug = static::uniqueSlug($attributes['name']);
+
+        try {
+            return static::create($attributes + ['slug' => $slug]);
+        } catch (UniqueConstraintViolationException $e) {
+            if (! preg_match('/schools[._]slug/', $e->getMessage())) {
+                throw $e;
+            }
+
+            return static::create($attributes + ['slug' => $slug.'-'.Str::lower(Str::random(5))]);
+        }
     }
 
     public function profileCompletion(): int

@@ -27,13 +27,12 @@ class BoothController extends Controller
         $data = $request->validated();
 
         if ($request->hasFile('logo')) {
-            if ($school->logo_path) {
-                WebImage::delete($school->logo_path);
-            }
             $data['logo_path'] = WebImage::store($request->file('logo'), 'logos');
         }
 
+        $oldLogo = isset($data['logo_path']) ? $school->logo_path : null;
         $school->update($data);
+        WebImage::delete($oldLogo);
 
         ActivityLogger::log(
             'school.profile_updated',

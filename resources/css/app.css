@@ -561,6 +561,8 @@ html:has(.show) { scroll-padding-top: 0; }
     [dir='rtl'] .show-dock { padding: 0.75rem 2rem 0.75rem 12rem; }
 }
 
+button[aria-busy='true'] { cursor: progress; opacity: 0.6; }
+
 [data-stage-auto][data-on='true'] .show-play,
 [data-stage-auto][data-on='false'] .show-pause { display: none; }
 

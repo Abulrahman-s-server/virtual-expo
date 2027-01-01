@@ -31,8 +31,6 @@ class ApplicationController extends Controller
     {
         abort_unless(Storage::disk('local')->exists($application->cv_path), 404);
 
-        $application->markViewed();
-
         return Storage::disk('local')->download($application->cv_path, $application->cv_original_name);
     }
 }

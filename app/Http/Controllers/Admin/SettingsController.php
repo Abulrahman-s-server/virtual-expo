@@ -58,25 +58,22 @@ class SettingsController extends Controller
             'dev_mode_ends_at' => $request->boolean('dev_mode_enabled') ? $request->validated('dev_mode_ends_at') : null,
         ];
 
+        $replaced = []; // deleted only once the new pictures are in place
+
         if ($request->hasFile('link_preview_image')) {
-            $existing = SiteSetting::get('link_preview_image_path');
-            if ($existing) {
-                WebImage::delete($existing);
-            }
+            $replaced[] = SiteSetting::get('link_preview_image_path');
             $data['link_preview_image_path'] = WebImage::store($request->file('link_preview_image'), 'site');
         }
 
         if ($request->hasFile('expo_logo')) {
-            $existing = SiteSetting::get('expo_logo_path');
-            if ($existing) {
-                WebImage::delete($existing);
-            }
+            $replaced[] = SiteSetting::get('expo_logo_path');
             $data['expo_logo_path'] = WebImage::store($request->file('expo_logo'), 'site');
         }
 
         $wasDevMode = Maintenance::isOn();
 
         SiteSetting::setMany($data);
+        WebImage::delete($replaced);
 
         if ($data['dev_mode_enabled'] && ! $wasDevMode) {
             ActivityLogger::log('admin.dev_mode_enabled', 'Admin turned on maintenance mode'.($data['dev_mode_ends_at'] ? ' until '.LocalTime::current()->local($data['dev_mode_ends_at'])->format('j F, H:i') : ''));

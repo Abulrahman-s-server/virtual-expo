@@ -5,8 +5,11 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ApplyRequest;
 use App\Models\School;
 use App\Models\SiteSetting;
+use App\Models\Teacher;
 use App\Services\ActivityLogger;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -25,10 +28,24 @@ class ApplyController extends Controller
             ], 403);
         }
 
-        $data = $request->validated();
         $teacher = $request->user()->teacher;
-
         abort_unless($teacher, 403);
+
+        // One at a time per teacher: a double tap, or two open tabs, would
+        // otherwise each replace the CV the other one is still storing.
+        try {
+            return Cache::lock("apply:{$teacher->id}", 60)
+                ->block(15, fn () => $this->send($request, $school, $teacher));
+        } catch (LockTimeoutException) {
+            return response()->json([
+                'message' => __('Something went wrong. Please try again.'),
+            ], 503);
+        }
+    }
+
+    private function send(ApplyRequest $request, School $school, Teacher $teacher): JsonResponse
+    {
+        $data = $request->validated();
 
         $existing = $school->applications()->where('teacher_id', $teacher->id)->first();
         $previousCv = $existing?->cv_path;

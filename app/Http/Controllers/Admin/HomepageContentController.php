@@ -35,15 +35,15 @@ class HomepageContentController extends Controller
     {
         $data = $request->safe()->except(['site_background']);
 
+        $replaced = []; // deleted only once the new pictures are in place
+
         if ($request->hasFile('site_background')) {
-            $existing = SiteSetting::get('site_background_path');
-            if ($existing) {
-                WebImage::delete($existing);
-            }
+            $replaced[] = SiteSetting::get('site_background_path');
             $data['site_background_path'] = WebImage::store($request->file('site_background'), 'site');
         }
 
         SiteSetting::setMany($data);
+        WebImage::delete($replaced);
 
         ActivityLogger::log('admin.homepage_updated', 'Admin updated homepage content');
 

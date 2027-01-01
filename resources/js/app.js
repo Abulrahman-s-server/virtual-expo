@@ -1,4 +1,4 @@
-import './bootstrap';
+import './forms';
 import './booth';
 import './stage';
 import entrance from './entrance';
